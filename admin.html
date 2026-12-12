@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Aarohi admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#1d1519;--soft:#6d5560;--line:#f0dde3;--tint:#fcf0f3;--mad:#c8076f;--tur:#ffc21a;--ind:#24161d;--ok:#1f7a4d;--bad:#b42318;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Jost",system-ui,sans-serif}
+h1,h2,h3{font-family:"Marcellus",serif;font-weight:400;margin:0;line-height:1.2}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--mad)}
+.hide{display:none!important}
+.wrap{max-width:1120px;margin:0 auto;padding:0 clamp(14px,3vw,28px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:#fff;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.mad{background:var(--mad);border-color:var(--mad)}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14.5px}
+.btn.danger{background:#fff;color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tab:focus-visible{outline:3px solid var(--tur);outline-offset:2px}
+label{font-weight:600;font-size:14.5px}
+input[type=text],input[type=email],input[type=password],input[type=search],input[type=tel],select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid #dcc6cf;border-radius:12px;background:#fff}
+textarea{min-height:90px;resize:vertical}
+.fld{display:grid;gap:6px}
+.hint{font-size:13.5px;color:var(--soft)}
+.err{color:var(--bad);font-size:14.5px;font-weight:600}
+/* login */
+.auth{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--tint),#fff 60%)}
+.auth form{width:min(420px,100%);display:grid;gap:16px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:clamp(22px,5vw,34px);box-shadow:0 20px 50px -30px rgba(200,7,111,.45)}
+.brand{font:30px "Marcellus",serif}
+.brand small{display:block;font:600 12.5px "Jost",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mad)}
+.linkbtn{background:none;border:0;padding:0;color:var(--mad);font-weight:600;cursor:pointer;text-decoration:underline;justify-self:start}
+/* app shell */
+header.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
+header.top .brand{font-size:24px}
+header.top .who{margin-left:auto;font-size:14px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 12px}
+.tab{border:1.5px solid var(--line);background:#fff;border-radius:999px;min-height:40px;padding:0 16px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tab[aria-selected=true]{background:var(--mad);border-color:var(--mad);color:#fff}
+.tab .cnt{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--tur);color:var(--ink);font-size:12.5px}
+main{padding:20px 0 80px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.bar input[type=search]{flex:1 1 220px;width:auto}
+.bar select{width:auto}
+.bar .grow{flex:1}
+.empty{padding:40px 16px;text-align:center;color:var(--soft);border:1.5px dashed var(--line);border-radius:18px}
+/* product list */
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.pc{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.pc .im{aspect-ratio:4/5;background:var(--tint);position:relative}
+.pc .im img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block}
+.pc .im .noph{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:14px}
+.pc .bd{padding:12px 14px 14px;display:grid;gap:4px;flex:1}
+.pc .code{font-weight:700;font-size:14px;color:var(--mad)}
+.pc .nm{font-weight:600;line-height:1.3}
+.pc .meta{font-size:13.5px;color:var(--soft)}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.bdg{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--tint);color:var(--ink)}
+.bdg.new{background:var(--mad);color:#fff}.bdg.feat{background:var(--tur)}.bdg.hid{background:#3b3036;color:#fff}
+.pc .acts{display:flex;gap:8px;margin-top:10px}
+.pc .acts .btn{flex:1}
+/* editor */
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(36,22,29,.5);display:flex;justify-content:flex-end}
+.sheet .panel{width:min(720px,100%);height:100%;overflow-y:auto;background:#fff;padding:0 0 100px}
+.sheet .ph{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:12px clamp(14px,3vw,24px)}
+.sheet .ph h2{font-size:22px;flex:1}
+.sheet .pb{padding:18px clamp(14px,3vw,24px);display:grid;gap:18px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.photo{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:4/5;background:var(--tint);border:1px solid var(--line)}
+.photo img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block}
+.photo .main{position:absolute;top:6px;left:6px;background:var(--mad);color:#fff;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px}
+.photo .tools{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:6px;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.photo .tools button{width:32px;height:32px;border-radius:50%;border:0;background:#fff;font-weight:700;cursor:pointer}
+.photo.up{display:grid;place-items:center;font-size:13px;color:var(--soft)}
+.addph{display:grid;place-items:center;aspect-ratio:4/5;border:2px dashed #dcc6cf;border-radius:14px;cursor:pointer;color:var(--mad);font-weight:700;text-align:center;padding:10px;background:#fff}
+.addph input{position:absolute;width:1px;height:1px;opacity:0}
+.colors{display:grid;gap:8px}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) 54px 44px;gap:8px;align-items:center}
+.crow input[type=color]{width:54px;height:44px;border:1.5px solid #dcc6cf;border-radius:12px;padding:3px;background:#fff}
+.crow button{height:44px;border-radius:12px;border:1.5px solid #dcc6cf;background:#fff;cursor:pointer;font-weight:700}
+.toggles{display:grid;gap:10px}
+.tog{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--tint);cursor:pointer}
+.tog input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--mad)}
+.tog b{display:block}
+.tog span{font-size:13.5px;color:var(--soft)}
+.sheet .pf{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;gap:10px;padding:12px clamp(14px,3vw,24px);flex-wrap:wrap}
+.sheet .pf .grow{flex:1}
+/* enquiries */
+.elist{display:grid;gap:12px}
+.eq{border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;gap:8px;background:#fff}
+.eq.st-new{border-left:5px solid var(--mad)}
+.eq .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.eq .top .when{margin-left:auto;font-size:13.5px;color:var(--soft)}
+.kind{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 9px;border-radius:999px;background:var(--tint);color:var(--mad)}
+.eq h3{font:600 17px "Jost",sans-serif}
+.eq dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:2px 10px;margin:0;font-size:14.5px}
+.eq dt{color:var(--soft)}.eq dd{margin:0;overflow-wrap:anywhere}
+.eq .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.eq .ctl select{width:auto;min-height:38px}
+.eq textarea{min-height:44px}
+/* settings */
+.sgrid{display:grid;gap:16px;max-width:760px}
+.card{border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:14px}
+.card h3{font-size:20px}
+.stats4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px 10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);background:var(--ind);color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;z-index:80;transition:transform .25s;max-width:calc(100vw - 28px)}
+.toast.on{transform:translate(-50%,0)}
+.toast.bad{background:var(--bad)}
+@media(max-width:640px){.row2,.stats4{grid-template-columns:minmax(0,1fr)}.eq dl{grid-template-columns:minmax(0,1fr)}.eq dt{margin-top:4px}header.top .who{display:none}}
+</style>
+</head>
+<body>
+
+<!-- sign in -->
+<section class="auth hide" id="vLogin">
+  <form id="fLogin" novalidate>
+    <div class="brand"><small>Admin</small>Aarohi</div>
+    <p class="hint" style="margin:0">Only for the Aarohi team. Retailers don't need to log in.</p>
+    <div class="fld"><label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username" required></div>
+    <div class="fld"><label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+    <p class="err hide" id="lErr" role="alert"></p>
+    <button class="btn mad" type="submit" id="lBtn">Sign in</button>
+    <button class="linkbtn" type="button" id="lForgot">Forgot password?</button>
+  </form>
+</section>
+
+<!-- set a new password (after the reset email link) -->
+<section class="auth hide" id="vReset">
+  <form id="fReset" novalidate>
+    <div class="brand"><small>Admin</small>Set a new password</div>
+    <div class="fld"><label for="rPass">New password</label><input id="rPass" type="password" autocomplete="new-password" minlength="8" required><span class="hint">At least 8 characters.</span></div>
+    <p class="err hide" id="rErr" role="alert"></p>
+    <button class="btn mad" type="submit">Save password</button>
+  </form>
+</section>
+
+<!-- signed in but not on the team -->
+<section class="auth hide" id="vNoAccess">
+  <div style="max-width:420px;text-align:center;display:grid;gap:14px">
+    <div class="brand"><small>Admin</small>No access</div>
+    <p>This account isn't on the Aarohi admin team. Ask the owner to add you.</p>
+    <button class="btn ghost" type="button" data-signout>Sign out</button>
+  </div>
+</section>
+
+<!-- the admin app -->
+<div id="vApp" class="hide">
+  <header class="top"><div class="wrap">
+    <div class="brand"><small>Admin</small>Aarohi</div>
+    <span class="who" id="who"></span>
+    <a class="btn ghost sm" href="./" target="_blank" rel="noopener">View website</a>
+    <button class="btn ghost sm" type="button" data-signout>Sign out</button>
+  </div>
+  <div class="wrap"><div class="tabs" role="tablist">
+    <button class="tab" role="tab" type="button" data-tab="kurtas" aria-selected="true">Kurtas</button>
+    <button class="tab owner-only" role="tab" type="button" data-tab="enquiries" aria-selected="false">Enquiries<span class="cnt hide" id="newCnt"></span></button>
+    <button class="tab owner-only" role="tab" type="button" data-tab="settings" aria-selected="false">Site settings</button>
+  </div></div></header>
+
+  <main><div class="wrap">
+    <!-- kurtas -->
+    <section data-panel="kurtas">
+      <div class="bar">
+        <input type="search" id="pQ" placeholder="Search style number or name" aria-label="Search kurtas">
+        <select id="pF" aria-label="Show">
+          <option value="">All kurtas</option><option value="visible">On website</option><option value="hidden">Hidden</option><option value="featured">Featured on home</option><option value="new">Marked new</option>
+        </select>
+        <button class="btn mad" type="button" id="pAdd">+ Add kurta</button>
+        <button class="btn ghost sm" type="button" id="pCsv">Download Excel</button>
+      </div>
+      <p class="hint" id="pCount" style="margin:0 0 10px"></p>
+      <div class="plist" id="pList"></div>
+    </section>
+
+    <!-- enquiries -->
+    <section data-panel="enquiries" class="hide">
+      <div class="bar">
+        <select id="eS" aria-label="Status">
+          <option value="">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="active">Active retailer</option><option value="closed">Closed</option>
+        </select>
+        <select id="eK" aria-label="Type">
+          <option value="">All types</option><option value="retailer">Become a retailer</option><option value="contact">Contact form</option><option value="cart">Cart enquiry</option>
+        </select>
+        <span class="grow"></span>
+        <button class="btn ghost sm" type="button" id="eRefresh">Refresh</button>
+        <button class="btn ghost sm" type="button" id="eCsv">Download Excel</button>
+      </div>
+      <div class="elist" id="eList"></div>
+    </section>
+
+    <!-- settings -->
+    <section data-panel="settings" class="hide">
+      <form class="sgrid" id="fSet" novalidate>
+        <div class="card">
+          <h3>Contact details</h3>
+          <div class="fld"><label for="sWa">WhatsApp number for enquiries</label><input id="sWa" type="tel" inputmode="numeric" placeholder="10-digit number"><span class="hint">Every WhatsApp button on the website opens a chat with this number.</span></div>
+          <div class="row2">
+            <div class="fld"><label for="sP1">Phone 1</label><input id="sP1" type="text"></div>
+            <div class="fld"><label for="sP2">Phone 2</label><input id="sP2" type="text"></div>
+          </div>
+          <div class="fld"><label for="sEm">Email</label><input id="sEm" type="email"></div>
+          <div class="fld"><label for="sAd">Address</label><textarea id="sAd" style="min-height:70px"></textarea></div>
+          <div class="fld"><label for="sIg">Instagram handle</label><input id="sIg" type="text" placeholder="aarohiindia.in"></div>
+        </div>
+        <div class="card">
+          <h3>Top bar</h3>
+          <div class="fld"><label for="sAl">Left text</label><input id="sAl" type="text"></div>
+          <div class="fld"><label for="sAr">Right text</label><input id="sAr" type="text"></div>
+        </div>
+        <div class="card">
+          <h3>Numbers on the home page</h3>
+          <p class="hint" style="margin:-6px 0 0">Big number, then the small line under it.</p>
+          <div class="stats4" id="sStats"></div>
+        </div>
+        <div><button class="btn mad" type="submit" id="sSave">Save settings</button></div>
+      </form>
+    </section>
+  </div></main>
+</div>
+
+<!-- kurta editor -->
+<div class="sheet hide" id="ed" role="dialog" aria-modal="true" aria-labelledby="edT">
+  <form class="panel" id="fEd" novalidate>
+    <div class="ph"><h2 id="edT">Add kurta</h2><button class="btn ghost sm" type="button" id="edX">Close</button></div>
+    <div class="pb">
+      <div class="fld">
+        <label>Photos</label>
+        <span class="hint" style="margin-top:-4px">The first photo shows on the website card. Use ◀ ▶ to change the order. Big photos are made smaller automatically.</span>
+        <div class="photos" id="edPh"></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label for="eCode">Style number *</label><input id="eCode" type="text" required maxlength="40" placeholder="e.g. AR-KS-2051" style="text-transform:uppercase"></div>
+        <div class="fld"><label for="eCat">Collection *</label><select id="eCat"></select></div>
+      </div>
+      <div class="fld"><label for="eName">Name *</label><input id="eName" type="text" required maxlength="160" placeholder="e.g. Maroon embroidered kurta set"></div>
+      <div class="fld"><label for="eDesc">Description</label><textarea id="eDesc" placeholder="Neckline, sleeves, work, what it's paired with…"></textarea></div>
+      <div class="row2">
+        <div class="fld"><label for="eFab">Fabric</label><input id="eFab" type="text" list="fabList" placeholder="e.g. Cotton blend"><datalist id="fabList"><option>Cotton</option><option>Cotton blend</option><option>Cotton silk</option><option>Rayon</option><option>Muslin</option><option>Chanderi</option><option>Georgette</option><option>Denim</option><option>Linen</option></datalist></div>
+        <div class="fld"><label for="eAv">Availability</label><select id="eAv"><option value="ready">Ready stock</option><option value="few">Few bundles left</option><option value="mto">Made to order</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label for="eS1">Sizes from</label><select id="eS1"></select></div>
+        <div class="fld"><label for="eS2">Sizes to</label><select id="eS2"></select></div>
+      </div>
+      <div class="fld">
+        <label>Colours</label>
+        <div class="colors" id="eCols"></div>
+        <button class="btn ghost sm" type="button" id="eColAdd" style="justify-self:start">+ Add colour</button>
+      </div>
+      <div class="toggles">
+        <label class="tog"><input type="checkbox" id="eNew"><div><b>Mark as New</b><span>Shows a "New" tag and puts it in New arrivals.</span></div></label>
+        <label class="tog"><input type="checkbox" id="eFeat"><div><b>Feature on home page</b><span>Shows it in the big photo tiles at the top of the home page (up to 4).</span></div></label>
+        <label class="tog"><input type="checkbox" id="eHid"><div><b>Hide from website</b><span>For sold-out designs. It stays here and can be shown again any time.</span></div></label>
+      </div>
+      <p class="err hide" id="edErr" role="alert"></p>
+    </div>
+    <div class="pf">
+      <button class="btn danger sm hide" type="button" id="edDel">Delete</button>
+      <span class="grow"></span>
+      <button class="btn ghost" type="button" id="edCancel">Cancel</button>
+      <button class="btn mad" type="submit" id="edSave">Save</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+const CFG = window.AAROHI_SUPABASE;
+const db = window.supabase.createClient(CFG.url, CFG.publishableKey);
+const BUCKET = 'product-photos';
+const CATS = [['kurtis','Kurtis & kurtas'],['kurta-sets','Kurta sets'],['anarkali','Anarkalis'],['a-line-tops','A-line tops'],['co-ord-sets','Co-ord sets'],['festive','Festive collection'],['everyday','Everyday wear']];
+const SIZES = ['XS','S','M','L','XL','XXL','3XL','4XL','5XL'];
+const AV = {ready:'Ready stock', few:'Few bundles left', mto:'Made to order'};
+const ST = {new:'New', contacted:'Contacted', active:'Active retailer', closed:'Closed'};
+const KIND = {retailer:'Become a retailer', contact:'Contact form', cart:'Cart enquiry'};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const catName = c => (CATS.find(x => x[0] === c) || [, c])[1];
+let me = null, role = null, products = [], enquiries = [];
+
+/* ---------- small helpers ---------- */
+let tT = 0;
+function toast(msg, bad){ const t = $('toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), bad ? 5000 : 2600); }
+function show(id){ ['vLogin','vReset','vNoAccess','vApp'].forEach(v => $(v).classList.toggle('hide', v !== id)); }
+function busy(btn, on, label){ btn.disabled = on; if (label) btn.textContent = label; }
+const csvCell = v => { let s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+function downloadCsv(name, rows){
+  if (!rows.length) { toast('Nothing to download yet'); return; }
+  const cols = Object.keys(rows[0]);
+  const text = '﻿' + [cols.map(csvCell).join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:'text/csv;charset=utf-8'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const fmtDate = s => new Date(s).toLocaleString('en-IN', {day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit'});
+const phoneDigits = v => String(v || '').replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
+
+/* ---------- sign in / out ---------- */
+$('fLogin').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('lErr'); err.classList.add('hide');
+  const email = $('lEmail').value.trim(), password = $('lPass').value;
+  if (!email || !password) { err.textContent = 'Enter your email and password.'; err.classList.remove('hide'); return; }
+  busy($('lBtn'), true, 'Signing in…');
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  busy($('lBtn'), false, 'Sign in');
+  if (error) { err.textContent = /invalid/i.test(error.message) ? 'Wrong email or password.' : error.message; err.classList.remove('hide'); }
+});
+$('lForgot').addEventListener('click', async () => {
+  const email = $('lEmail').value.trim();
+  if (!email) { $('lErr').textContent = 'Type your email above first, then tap "Forgot password?" again.'; $('lErr').classList.remove('hide'); $('lEmail').focus(); return; }
+  const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] });
+  if (error) toast(error.message, true); else toast('If that email is on the team, a reset link is on its way.');
+});
+$('fReset').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p = $('rPass').value;
+  if (p.length < 8) { $('rErr').textContent = 'Use at least 8 characters.'; $('rErr').classList.remove('hide'); return; }
+  const { error } = await db.auth.updateUser({ password: p });
+  if (error) { $('rErr').textContent = error.message; $('rErr').classList.remove('hide'); return; }
+  toast('Password saved'); start();
+});
+document.addEventListener('click', async e => { if (e.target.closest('[data-signout]')) { await db.auth.signOut(); location.reload(); } });
+
+let recovering = false;
+db.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; show('vReset'); } });
+
+async function start(){
+  recovering = false;
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) { show('vLogin'); return; }
+  me = session.user;
+  const { data, error } = await db.from('admins').select('role').eq('user_id', me.id).maybeSingle();
+  if (error || !data) { show('vNoAccess'); return; }
+  role = data.role;
+  $('who').textContent = me.email + (role === 'owner' ? ' · Owner' : ' · Staff');
+  document.querySelectorAll('.owner-only').forEach(el => el.classList.toggle('hide', role !== 'owner'));
+  show('vApp');
+  loadProducts();
+  if (role === 'owner') { loadEnquiries(); loadSettings(); }
+}
+db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !recovering && $('vApp').classList.contains('hide')) setTimeout(start, 0); });
+
+/* ---------- tabs ---------- */
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  document.querySelectorAll('[data-tab]').forEach(t => t.setAttribute('aria-selected', t === b));
+  document.querySelectorAll('[data-panel]').forEach(p => p.classList.toggle('hide', p.dataset.panel !== b.dataset.tab));
+  if (b.dataset.tab === 'enquiries') loadEnquiries();
+});
+
+/* ---------- kurtas ---------- */
+async function loadProducts(){
+  const { data, error } = await db.from('products').select('*').order('created_at', { ascending: false });
+  if (error) { toast('Could not load kurtas: ' + error.message, true); return; }
+  products = data; renderProducts();
+}
+function renderProducts(){
+  const q = $('pQ').value.trim().toLowerCase(), f = $('pF').value;
+  const r = products.filter(p => (!q || (p.code + ' ' + p.name).toLowerCase().includes(q))
+    && (!f || (f === 'visible' && !p.hidden) || (f === 'hidden' && p.hidden) || (f === 'featured' && p.featured) || (f === 'new' && p.is_new)));
+  $('pCount').textContent = `${r.length} of ${products.length} kurtas · ${products.filter(p => !p.hidden).length} on the website`;
+  $('pList').innerHTML = r.length ? r.map(p => `<article class="pc">
+    <div class="im">${p.photos[0] ? `<img src="${esc(p.photos[0])}" alt="" loading="lazy">` : '<span class="noph">No photo yet</span>'}</div>
+    <div class="bd">
+      <span class="code">${esc(p.code)}</span>
+      <span class="nm">${esc(p.name)}</span>
+      <span class="meta">${esc(catName(p.cat))} · ${esc(AV[p.avail])}</span>
+      <div class="badges">${p.is_new ? '<span class="bdg new">New</span>' : ''}${p.featured ? '<span class="bdg feat">On home</span>' : ''}${p.hidden ? '<span class="bdg hid">Hidden</span>' : ''}<span class="bdg">${p.photos.length} photo${p.photos.length === 1 ? '' : 's'}</span></div>
+      <div class="acts"><button class="btn sm" type="button" data-edit="${p.id}">Edit</button><button class="btn ghost sm" type="button" data-vis="${p.id}">${p.hidden ? 'Show' : 'Hide'}</button></div>
+    </div></article>`).join('') : `<div class="empty" style="grid-column:1/-1">${products.length ? 'No kurtas match.' : 'No kurtas yet. Tap "+ Add kurta" to add the first one.'}</div>`;
+}
+$('pQ').addEventListener('input', renderProducts);
+$('pF').addEventListener('change', renderProducts);
+$('pList').addEventListener('click', async e => {
+  const ed = e.target.closest('[data-edit]'); if (ed) { openEditor(products.find(p => p.id === ed.dataset.edit)); return; }
+  const v = e.target.closest('[data-vis]'); if (!v) return;
+  const p = products.find(x => x.id === v.dataset.vis);
+  v.disabled = true;
+  const { error } = await db.from('products').update({ hidden: !p.hidden, updated_at: new Date().toISOString() }).eq('id', p.id);
+  if (error) { toast(error.message, true); v.disabled = false; return; }
+  p.hidden = !p.hidden; renderProducts(); toast(p.hidden ? p.code + ' hidden from the website' : p.code + ' is on the website again');
+});
+$('pCsv').addEventListener('click', () => downloadCsv('aarohi-kurtas.csv', products.map(p => ({
+  'Style number': p.code, Name: p.name, Collection: catName(p.cat), Fabric: p.fabric, Colours: (p.colors || []).map(c => c.name).join(', '),
+  Sizes: p.sizes, Availability: AV[p.avail], New: p.is_new ? 'Yes' : 'No', 'On home': p.featured ? 'Yes' : 'No', Hidden: p.hidden ? 'Yes' : 'No',
+  Description: p.description, Photos: p.photos.join(' '), Added: fmtDate(p.created_at) }))));
+
+/* ---------- editor ---------- */
+$('eCat').innerHTML = CATS.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('');
+$('eS1').innerHTML = $('eS2').innerHTML = SIZES.map(s => `<option>${s}</option>`).join('');
+let cur = null, photos = [], uploaded = [], removed = [], uploading = 0;
+function colorRow(c = {name:'', hex:'#c8076f'}){
+  const d = document.createElement('div'); d.className = 'crow';
+  d.innerHTML = `<input type="text" placeholder="Colour name, e.g. Maroon" value="${esc(c.name)}" aria-label="Colour name"><input type="color" value="${esc(c.hex)}" aria-label="Colour"><button type="button" aria-label="Remove colour">✕</button>`;
+  d.querySelector('button').addEventListener('click', () => d.remove());
+  $('eCols').appendChild(d);
+}
+$('eColAdd').addEventListener('click', () => colorRow());
+function openEditor(p){
+  cur = p || null; photos = p ? [...p.photos] : []; uploaded = []; removed = [];
+  $('edT').textContent = p ? 'Edit ' + p.code : 'Add kurta';
+  $('eCode').value = p ? p.code : ''; $('eName').value = p ? p.name : ''; $('eDesc').value = p ? p.description : '';
+  $('eCat').value = p ? p.cat : 'kurtis'; $('eFab').value = p ? p.fabric : ''; $('eAv').value = p ? p.avail : 'ready';
+  const [s1, s2] = (p ? p.sizes : 'S–XXL').split('–'); $('eS1').value = SIZES.includes(s1) ? s1 : 'S'; $('eS2').value = SIZES.includes(s2) ? s2 : 'XXL';
+  $('eCols').innerHTML = ''; (p && p.colors.length ? p.colors : [{name:'', hex:'#c8076f'}]).forEach(colorRow);
+  $('eNew').checked = p ? p.is_new : true; $('eFeat').checked = p ? p.featured : false; $('eHid').checked = p ? p.hidden : false;
+  $('edDel').classList.toggle('hide', !p);
+  $('edErr').classList.add('hide');
+  drawPhotos();
+  $('ed').classList.remove('hide'); document.body.style.overflow = 'hidden';
+  setTimeout(() => (p ? $('eName') : $('eCode')).focus(), 50);
+}
+async function closeEditor(saved){
+  if (!saved && uploaded.length) await db.storage.from(BUCKET).remove(uploaded.map(pathOf).filter(Boolean));
+  $('ed').classList.add('hide'); document.body.style.overflow = '';
+}
+const pathOf = url => { const m = String(url).split('/storage/v1/object/public/' + BUCKET + '/')[1]; return m ? decodeURIComponent(m.split('?')[0]) : null; };
+function drawPhotos(){
+  $('edPh').innerHTML = photos.map((u, i) => `<div class="photo"><img src="${esc(u)}" alt="Photo ${i + 1}">${i === 0 ? '<span class="main">Main</span>' : ''}<div class="tools"><button type="button" data-mv="${i}" data-d="-1" aria-label="Move left" ${i === 0 ? 'disabled' : ''}>◀</button><button type="button" data-rm="${i}" aria-label="Remove photo">✕</button><button type="button" data-mv="${i}" data-d="1" aria-label="Move right" ${i === photos.length - 1 ? 'disabled' : ''}>▶</button></div></div>`).join('')
+    + Array.from({length: uploading}, () => '<div class="photo up">Uploading…</div>').join('')
+    + `<label class="addph">+ Add photos<input type="file" id="edFile" accept="image/*" multiple></label>`;
+}
+$('edPh').addEventListener('click', e => {
+  const mv = e.target.closest('[data-mv]');
+  if (mv) { const i = +mv.dataset.mv, j = i + +mv.dataset.d; [photos[i], photos[j]] = [photos[j], photos[i]]; drawPhotos(); return; }
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { const [u] = photos.splice(+rm.dataset.rm, 1); if (uploaded.includes(u)) { uploaded = uploaded.filter(x => x !== u); db.storage.from(BUCKET).remove([pathOf(u)]); } else removed.push(u); drawPhotos(); }
+});
+$('edPh').addEventListener('change', async e => {
+  if (e.target.id !== 'edFile') return;
+  const files = [...e.target.files]; if (!files.length) return;
+  uploading += files.length; drawPhotos();
+  const folder = ($('eCode').value.trim() || 'new').toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+  for (const f of files) {
+    try {
+      const blob = await shrink(f);
+      const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+      const { error } = await db.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+      if (error) throw error;
+      const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      photos.push(url); uploaded.push(url);
+    } catch (err) { toast('A photo could not be uploaded: ' + (err.message || err), true); }
+    uploading--; drawPhotos();
+  }
+});
+function shrink(file, max = 1600){
+  return new Promise((ok, fail) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => b ? ok(b) : fail(new Error('Could not read the photo')), 'image/jpeg', .85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('That file is not a photo this browser can read (try JPG or PNG)')); };
+    img.src = url;
+  });
+}
+$('edX').addEventListener('click', () => closeEditor(false));
+$('edCancel').addEventListener('click', () => closeEditor(false));
+$('ed').addEventListener('click', e => { if (e.target.id === 'ed') closeEditor(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ed').classList.contains('hide')) closeEditor(false); });
+$('fEd').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('edErr'); err.classList.add('hide');
+  const code = $('eCode').value.trim().toUpperCase(), name = $('eName').value.trim();
+  const fail = m => { err.textContent = m; err.classList.remove('hide'); };
+  if (!code) return fail('Enter the style number.');
+  if (!name) return fail('Enter a name for the kurta.');
+  if (uploading) return fail('Wait for the photos to finish uploading.');
+  if (SIZES.indexOf($('eS1').value) > SIZES.indexOf($('eS2').value)) return fail('"Sizes from" must be smaller than "Sizes to".');
+  const colors = [...$('eCols').querySelectorAll('.crow')].map(r => ({ name: r.querySelector('input[type=text]').value.trim(), hex: r.querySelector('input[type=color]').value })).filter(c => c.name);
+  const row = { code, name, cat: $('eCat').value, description: $('eDesc').value.trim(), fabric: $('eFab').value.trim(), colors,
+    sizes: $('eS1').value + '–' + $('eS2').value, avail: $('eAv').value, photos, is_new: $('eNew').checked, featured: $('eFeat').checked,
+    hidden: $('eHid').checked, updated_at: new Date().toISOString() };
+  busy($('edSave'), true, 'Saving…');
+  const res = cur ? await db.from('products').update(row).eq('id', cur.id).select().single() : await db.from('products').insert(row).select().single();
+  busy($('edSave'), false, 'Save');
+  if (res.error) return fail(res.error.code === '23505' ? `Style number ${code} is already used by another kurta.` : res.error.message);
+  const gone = removed.map(pathOf).filter(Boolean); if (gone.length) db.storage.from(BUCKET).remove(gone);
+  uploaded = [];
+  toast(cur ? code + ' saved' : code + ' added to the website' + (row.hidden ? ' (hidden)' : ''));
+  await closeEditor(true); loadProducts();
+});
+$('edDel').addEventListener('click', async () => {
+  if (!cur || !confirm(`Delete ${cur.code} "${cur.name}" for good?\n\nThis removes it and its photos and cannot be undone. To take it off the website for now, use "Hide from website" instead.`)) return;
+  const { error } = await db.from('products').delete().eq('id', cur.id);
+  if (error) { toast(error.message, true); return; }
+  const files = [...cur.photos, ...uploaded].map(pathOf).filter(Boolean); if (files.length) await db.storage.from(BUCKET).remove(files);
+  uploaded = []; toast(cur.code + ' deleted'); await closeEditor(true); loadProducts();
+});
+$('pAdd').addEventListener('click', () => openEditor(null));
+
+/* ---------- enquiries ---------- */
+async function loadEnquiries(){
+  const { data, error } = await db.from('enquiries').select('*').order('created_at', { ascending: false }).limit(1000);
+  if (error) { toast('Could not load enquiries: ' + error.message, true); return; }
+  enquiries = data; renderEnquiries();
+}
+function detailRows(q){
+  const d = q.details || {}, rows = [];
+  if (q.kind === 'cart' && Array.isArray(d.items)) rows.push(['Designs', d.items.map(i => `${esc(i.code)}${i.name ? ' – ' + esc(i.name) : ''} × ${esc(i.bundles)} bundle${i.bundles == 1 ? '' : 's'}`).join('<br>')]);
+  const labels = {district:'District', state:'State', address:'Shop address', type:'Business type', gstin:'GSTIN', source:'Heard about us', updates:'Wants new-arrival updates', ref:'Reference'};
+  Object.entries(labels).forEach(([k, l]) => { if (d[k] !== undefined && d[k] !== '') rows.push([l, esc(d[k] === true ? 'Yes' : d[k] === false ? 'No' : d[k])]); });
+  return rows;
+}
+function renderEnquiries(){
+  const s = $('eS').value, k = $('eK').value;
+  const nNew = enquiries.filter(q => q.status === 'new').length;
+  $('newCnt').textContent = nNew; $('newCnt').classList.toggle('hide', !nNew);
+  const r = enquiries.filter(q => (!s || q.status === s) && (!k || q.kind === k));
+  $('eList').innerHTML = r.length ? r.map(q => {
+    const ph = phoneDigits(q.phone), wa = phoneDigits(q.whatsapp) || ph;
+    const rows = [['Shop', esc(q.shop)], ['Name', esc(q.person)], ['City', esc(q.city)], ['Phone', ph ? `<a href="tel:+91${ph}">+91 ${ph}</a>` : ''], ...detailRows(q), ['Message', esc(q.message).replace(/\n/g, '<br>')]].filter(x => x[1]);
+    return `<article class="eq st-${q.status}">
+      <div class="top"><span class="kind">${KIND[q.kind]}</span><span class="when">${fmtDate(q.created_at)}</span></div>
+      <h3>${esc(q.shop || q.person || 'Enquiry')}</h3>
+      <dl>${rows.map(x => `<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl>
+      <div class="ctl">
+        <select data-st="${q.id}" aria-label="Status">${Object.entries(ST).map(([v, l]) => `<option value="${v}" ${q.status === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        ${wa ? `<a class="btn sm" style="background:#1f7a4d;border-color:#1f7a4d" href="https://wa.me/91${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+        ${ph ? `<a class="btn ghost sm" href="tel:+91${ph}">Call</a>` : ''}
+        <button class="btn danger sm" type="button" data-del="${q.id}" style="margin-left:auto">Delete</button>
+      </div>
+      <textarea data-note="${q.id}" placeholder="Notes for the team (only you see this)" aria-label="Notes">${esc(q.notes)}</textarea>
+    </article>`;
+  }).join('') : `<div class="empty">${enquiries.length ? 'No enquiries match.' : 'No enquiries yet. When retailers send the "Become a retailer" or Contact form, they appear here.'}</div>`;
+}
+$('eS').addEventListener('change', renderEnquiries);
+$('eK').addEventListener('change', renderEnquiries);
+$('eRefresh').addEventListener('click', loadEnquiries);
+$('eList').addEventListener('change', async e => {
+  const s = e.target.closest('[data-st]'); if (!s) return;
+  const q = enquiries.find(x => x.id === s.dataset.st);
+  const { error } = await db.from('enquiries').update({ status: s.value }).eq('id', q.id);
+  if (error) { toast(error.message, true); s.value = q.status; return; }
+  q.status = s.value; renderEnquiries(); toast('Marked as ' + ST[q.status]);
+});
+$('eList').addEventListener('focusout', async e => {
+  const t = e.target.closest('[data-note]'); if (!t) return;
+  const q = enquiries.find(x => x.id === t.dataset.note); if (q.notes === t.value) return;
+  const { error } = await db.from('enquiries').update({ notes: t.value }).eq('id', q.id);
+  if (error) { toast(error.message, true); return; }
+  q.notes = t.value; toast('Note saved');
+});
+$('eList').addEventListener('click', async e => {
+  const d = e.target.closest('[data-del]'); if (!d) return;
+  const q = enquiries.find(x => x.id === d.dataset.del);
+  if (!confirm(`Delete this enquiry from ${q.shop || q.person || 'this retailer'}? This cannot be undone.`)) return;
+  const { error } = await db.from('enquiries').delete().eq('id', q.id);
+  if (error) { toast(error.message, true); return; }
+  enquiries = enquiries.filter(x => x.id !== q.id); renderEnquiries(); toast('Enquiry deleted');
+});
+$('eCsv').addEventListener('click', () => downloadCsv('aarohi-enquiries.csv', enquiries.map(q => ({
+  Date: fmtDate(q.created_at), Type: KIND[q.kind], Status: ST[q.status], Shop: q.shop, Name: q.person, Phone: q.phone, WhatsApp: q.whatsapp, City: q.city,
+  District: (q.details || {}).district || '', State: (q.details || {}).state || '', Address: (q.details || {}).address || '', 'Business type': (q.details || {}).type || '',
+  GSTIN: (q.details || {}).gstin || '', Designs: ((q.details || {}).items || []).map(i => `${i.code} x${i.bundles}`).join('; '), Message: q.message, Notes: q.notes }))));
+
+/* ---------- settings ---------- */
+const SKEYS = {sWa:'whatsapp', sP1:'phone1', sP2:'phone2', sEm:'email', sAd:'address', sIg:'instagram', sAl:'ann_left', sAr:'ann_right'};
+$('sStats').innerHTML = [0,1,2,3].map(i => `<input type="text" id="sB${i}" aria-label="Number ${i + 1}" placeholder="e.g. 12+ yrs"><input type="text" id="sS${i}" aria-label="Line under number ${i + 1}" placeholder="e.g. of manufacturing">`).join('');
+let settings = {};
+async function loadSettings(){
+  const { data, error } = await db.from('site_settings').select('data').eq('id', 1).maybeSingle();
+  if (error) { toast('Could not load settings: ' + error.message, true); return; }
+  settings = (data && data.data) || {};
+  Object.entries(SKEYS).forEach(([id, k]) => { $(id).value = k === 'whatsapp' ? phoneDigits(settings[k]) : (settings[k] || ''); });
+  (settings.stats || []).slice(0, 4).forEach((s, i) => { $('sB' + i).value = s.big || ''; $('sS' + i).value = s.small || ''; });
+}
+$('fSet').addEventListener('submit', async e => {
+  e.preventDefault();
+  const wa = phoneDigits($('sWa').value);
+  if (wa.length !== 10) { toast('Enter a 10-digit WhatsApp number', true); $('sWa').focus(); return; }
+  const data = { ...settings };
+  Object.entries(SKEYS).forEach(([id, k]) => { data[k] = $(id).value.trim(); });
+  data.whatsapp = '91' + wa;
+  data.stats = [0,1,2,3].map(i => ({ big: $('sB' + i).value.trim(), small: $('sS' + i).value.trim() })).filter(s => s.big);
+  busy($('sSave'), true, 'Saving…');
+  const { error } = await db.from('site_settings').update({ data, updated_at: new Date().toISOString() }).eq('id', 1);
+  busy($('sSave'), false, 'Save settings');
+  if (error) { toast(error.message, true); return; }
+  settings = data; toast('Settings saved. The website shows them on the next page load.');
+});
+
+if (/type=recovery/.test(location.hash)) { recovering = true; show('vReset'); } else start();
+})();
+</script>
+</body>
+</html>
