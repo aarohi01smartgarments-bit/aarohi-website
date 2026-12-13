@@ -371,7 +371,7 @@ function renderProducts(){
     && (!f || (f === 'visible' && !p.hidden) || (f === 'hidden' && p.hidden) || (f === 'featured' && p.featured) || (f === 'new' && p.is_new)));
   $('pCount').textContent = `${r.length} of ${products.length} kurtas · ${products.filter(p => !p.hidden).length} on the website`;
   $('pList').innerHTML = r.length ? r.map(p => `<article class="pc">
-    <div class="im">${p.photos[0] ? `<img src="${esc(p.photos[0])}" alt="" loading="lazy">` : '<span class="noph">No photo yet</span>'}</div>
+    <div class="im">${p.photos[0] ? `<img src="${esc(small(p.photos[0]))}" onerror="this.onerror=null;this.src='${esc(p.photos[0])}'" alt="" loading="lazy">` : '<span class="noph">No photo yet</span>'}</div>
     <div class="bd">
       <span class="code">${esc(p.code)}</span>
       <span class="nm">${esc(p.name)}</span>
@@ -422,9 +422,12 @@ function openEditor(p){
   setTimeout(() => (p ? $('eName') : $('eCode')).focus(), 50);
 }
 async function closeEditor(saved){
-  if (!saved && uploaded.length) await db.storage.from(BUCKET).remove(uploaded.map(pathOf).filter(Boolean));
+  if (!saved && uploaded.length) await db.storage.from(BUCKET).remove(withSmall(uploaded.map(pathOf).filter(Boolean)));
   $('ed').classList.add('hide'); document.body.style.overflow = '';
 }
+const smallPath = p => p.replace(/\.jpg$/, '-sm.jpg');
+const withSmall = paths => paths.flatMap(p => [p, smallPath(p)]);
+const small = u => /\/storage\/v1\/object\/public\/.+\.jpg$/.test(u) ? u.replace(/\.jpg$/, '-sm.jpg') : u;
 const pathOf = url => { const m = String(url).split('/storage/v1/object/public/' + BUCKET + '/')[1]; return m ? decodeURIComponent(m.split('?')[0]) : null; };
 function drawPhotos(){
   $('edPh').innerHTML = photos.map((u, i) => `<div class="photo"><img src="${esc(u)}" alt="Photo ${i + 1}">${i === 0 ? '<span class="main">Main</span>' : ''}<div class="tools"><button type="button" data-mv="${i}" data-d="-1" aria-label="Move left" ${i === 0 ? 'disabled' : ''}>◀</button><button type="button" data-rm="${i}" aria-label="Remove photo">✕</button><button type="button" data-mv="${i}" data-d="1" aria-label="Move right" ${i === photos.length - 1 ? 'disabled' : ''}>▶</button></div></div>`).join('')
@@ -435,7 +438,7 @@ $('edPh').addEventListener('click', e => {
   const mv = e.target.closest('[data-mv]');
   if (mv) { const i = +mv.dataset.mv, j = i + +mv.dataset.d; [photos[i], photos[j]] = [photos[j], photos[i]]; drawPhotos(); return; }
   const rm = e.target.closest('[data-rm]');
-  if (rm) { const [u] = photos.splice(+rm.dataset.rm, 1); if (uploaded.includes(u)) { uploaded = uploaded.filter(x => x !== u); db.storage.from(BUCKET).remove([pathOf(u)]); } else removed.push(u); drawPhotos(); }
+  if (rm) { const [u] = photos.splice(+rm.dataset.rm, 1); if (uploaded.includes(u)) { uploaded = uploaded.filter(x => x !== u); db.storage.from(BUCKET).remove(withSmall([pathOf(u)])); } else removed.push(u); drawPhotos(); }
 });
 $('edPh').addEventListener('change', async e => {
   if (e.target.id !== 'edFile') return;
@@ -444,24 +447,25 @@ $('edPh').addEventListener('change', async e => {
   const folder = ($('eCode').value.trim() || 'new').toLowerCase().replace(/[^a-z0-9-]+/g, '-');
   for (const f of files) {
     try {
-      const blob = await shrink(f);
+      const blob = await shrink(f), small = await shrink(f, 600, .78);
       const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
       const { error } = await db.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
       if (error) throw error;
+      await db.storage.from(BUCKET).upload(smallPath(path), small, { contentType: 'image/jpeg', cacheControl: '31536000' });
       const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
       photos.push(url); uploaded.push(url);
     } catch (err) { toast('A photo could not be uploaded: ' + (err.message || err), true); }
     uploading--; drawPhotos();
   }
 });
-function shrink(file, max = 1600){
+function shrink(file, max = 1600, q = .85){
   return new Promise((ok, fail) => {
     const img = new Image(); const url = URL.createObjectURL(file);
     img.onload = () => {
       const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      c.toBlob(b => b ? ok(b) : fail(new Error('Could not read the photo')), 'image/jpeg', .85);
+      c.toBlob(b => b ? ok(b) : fail(new Error('Could not read the photo')), 'image/jpeg', q);
     };
     img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('That file is not a photo this browser can read (try JPG or PNG)')); };
     img.src = url;
@@ -488,7 +492,7 @@ $('fEd').addEventListener('submit', async e => {
   const res = cur ? await db.from('products').update(row).eq('id', cur.id).select().single() : await db.from('products').insert(row).select().single();
   busy($('edSave'), false, 'Save');
   if (res.error) return fail(res.error.code === '23505' ? `Style number ${code} is already used by another kurta.` : res.error.message);
-  const gone = removed.map(pathOf).filter(Boolean); if (gone.length) db.storage.from(BUCKET).remove(gone);
+  const gone = removed.map(pathOf).filter(Boolean); if (gone.length) db.storage.from(BUCKET).remove(withSmall(gone));
   uploaded = [];
   toast(cur ? code + ' saved' : code + ' added to the website' + (row.hidden ? ' (hidden)' : ''));
   await closeEditor(true); loadProducts();
@@ -497,7 +501,7 @@ $('edDel').addEventListener('click', async () => {
   if (!cur || !confirm(`Delete ${cur.code} "${cur.name}" for good?\n\nThis removes it and its photos and cannot be undone. To take it off the website for now, use "Hide from website" instead.`)) return;
   const { error } = await db.from('products').delete().eq('id', cur.id);
   if (error) { toast(error.message, true); return; }
-  const files = [...cur.photos, ...uploaded].map(pathOf).filter(Boolean); if (files.length) await db.storage.from(BUCKET).remove(files);
+  const files = [...cur.photos, ...uploaded].map(pathOf).filter(Boolean); if (files.length) await db.storage.from(BUCKET).remove(withSmall(files));
   uploaded = []; toast(cur.code + ' deleted'); await closeEditor(true); loadProducts();
 });
 $('pAdd').addEventListener('click', () => openEditor(null));

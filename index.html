@@ -788,7 +788,8 @@ const SH = {
   coord:{d:'M78,32 L50,42 L34,96 L50,102 L62,74 L58,162 L142,162 L138,74 L150,102 L166,96 L150,42 L122,32 Q100,56 78,32Z',hem:146,neck:'M78,32 Q100,56 122,32',plk:[46,92]}
 };
 function garment(p, ci = 0, opt = {}){
-  if (p.photo) return `<img class="ph" src="${p.photo}" alt="" loading="lazy" decoding="async" style="object-position:50% ${opt.tight ? '15%' : '6%'}">`;
+  if (p.photo) { const sm = /\/storage\/v1\/object\/public\/.+\.jpg$/.test(p.photo) ? p.photo.replace(/\.jpg$/, '-sm.jpg') : p.photo;
+    return `<img class="ph" src="${sm}"${sm !== p.photo ? ` onerror="this.onerror=null;this.src='${p.photo}'"` : ''} alt="" loading="lazy" decoding="async" style="object-position:50% ${opt.tight ? '15%' : '6%'}">`; }
   const [, b, a] = p.colors[ci] || p.colors[0];
   const s = SH[p.shape], id = 'g' + (++uid);
   const yoke = p.pat === 'yoke';
