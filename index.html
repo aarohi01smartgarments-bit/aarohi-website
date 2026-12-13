@@ -311,6 +311,19 @@ body.intro{overflow:hidden}
 .info dd a{color:inherit}
 @media(max-width:860px){.visit{grid-template-columns:minmax(0,1fr)}.unit .aphoto.tall{aspect-ratio:4/3}}
 @media(max-width:460px){.people{gap:10px}.info div{grid-template-columns:minmax(0,1fr);gap:2px}}
+/* phones and tablets: pill row under the header as well as the ☰ menu */
+.pillbar{display:none}
+@media(max-width:860px){
+  .pillbar{display:block;position:relative;border-top:1px solid var(--line)}
+  .pillbar::after{content:"";position:absolute;top:0;right:0;bottom:0;width:44px;pointer-events:none;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 75%);transition:opacity .2s}
+  .pillbar.end::after{opacity:0}
+  .pills{display:flex;gap:8px;overflow-x:auto;padding:8px max(5vw,16px) 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding-inline:16px}
+  .pills::-webkit-scrollbar{display:none}
+  .pills a{flex:none;padding:7px 14px;border:1.5px solid var(--line);border-radius:999px;font-size:14.5px;font-weight:500;white-space:nowrap;color:var(--ink);text-decoration:none;background:#fff}
+  .pills a[aria-current=page]{background:var(--mad);border-color:var(--mad);color:#fff}
+  .pills a.pj{color:var(--mad);border-color:var(--mad)}
+  .pills a.pj[aria-current=page]{color:#fff}
+}
 </style>
 </head>
 <body>
@@ -402,7 +415,16 @@ body.intro{overflow:hidden}
     <a class="btn sm mad" href="#become-a-retailer" data-v="become-a-retailer">Become a retailer</a>
     <button class="burger" type="button" id="burger" aria-label="Menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
-</div></header>
+</div>
+<div class="pillbar"><nav class="pills" id="pills" aria-label="Quick links">
+    <a href="#home" data-v="home">Home</a>
+    <a href="#collections" data-v="collections">Collections</a>
+    <a href="#new-arrivals" data-v="new-arrivals">New arrivals</a>
+    <a href="#about" data-v="about">About us</a>
+    <a href="#contact" data-v="contact">Contact</a>
+    <a href="#become-a-retailer" data-v="become-a-retailer" class="pj">Become a retailer</a>
+  </nav></div>
+</header>
 
 <main id="main">
 <!-- ============ HOME ============ -->
@@ -1062,7 +1084,8 @@ function route(){
   if (v === 'new-arrivals') renderNA();
   if (v !== 'product') document.title = v === 'collections' && st.cat ? catName(st.cat) + ' · Aarohi' : TITLES[v];
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.dataset.view === v));
-  document.querySelectorAll('.menu a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelectorAll('.menu a, .pills a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const curPill = document.querySelector('.pills a[aria-current]'); if (curPill) { const pl = curPill.parentElement; pl.scrollTo({left: Math.max(0, curPill.offsetLeft - (pl.clientWidth - curPill.offsetWidth) / 2), behavior: 'smooth'}); }
   menu.classList.remove('open'); burger.setAttribute('aria-expanded', 'false');
   closeDrawer();
   window.scrollTo(0, 0);
@@ -1070,6 +1093,8 @@ function route(){
 }
 const menu = document.getElementById('menu'), burger = document.getElementById('burger');
 burger.addEventListener('click', e => { e.stopPropagation(); const o = menu.classList.toggle('open'); burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? 'Close menu' : 'Menu'); });
+const pillsEl = document.getElementById('pills'), pillEnd = () => pillsEl.parentElement.classList.toggle('end', pillsEl.scrollLeft + pillsEl.clientWidth >= pillsEl.scrollWidth - 4);
+pillsEl.addEventListener('scroll', pillEnd, {passive:true}); addEventListener('resize', pillEnd); setTimeout(pillEnd, 0);
 const closeMenu = () => { if (!menu.classList.contains('open')) return; menu.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', 'Menu'); };
 document.addEventListener('click', e => { if (!e.target.closest('#menu,#burger')) closeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
