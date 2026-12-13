@@ -275,21 +275,27 @@ body.intro{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.cartbar{transition:none}}
 @media(max-width:600px){.ann .r{display:none}.navact .listbtn span{display:none}.stats{gap:8px}.stats div{padding:10px}.stats b{font-size:21px}.stats span{font-size:13px}.tiles{gap:10px}form.f{grid-template-columns:minmax(0,1fr)}.facts,.steps{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}footer .cols{grid-template-columns:minmax(0,1fr)}.tools{grid-template-columns:minmax(0,1fr)}.spec{grid-template-columns:7em minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card .body{padding:12px}.card h3{font-size:16.5px}.vals div{padding:16px}}
 
-/* tablets and phones: ☰ menu button opens a dropdown with every page */
+/* ☰ menu at every width; below 860px it replaces the inline menu bar */
+.burger{display:grid!important;place-items:center;background:#fff;color:var(--ink);border-color:var(--line)}
+.burger[aria-expanded=true]{background:var(--mad);border-color:var(--mad);color:#fff}
+header.top{position:sticky}
+.drop{display:none;position:absolute;top:100%;right:max(calc((100vw - 1180px) / 2), 16px);width:min(340px, calc(100vw - 32px));z-index:40;flex-direction:column;
+  background:#fff;padding:6px 18px 16px;border:1px solid var(--line);border-radius:0 0 18px 18px;box-shadow:0 18px 34px rgba(36,22,29,.14)}
+.drop.open{display:flex}
+.drop a{display:flex;align-items:center;justify-content:space-between;padding:14px 4px;border-bottom:1px solid var(--line);font-size:17px;font-weight:500;color:var(--ink);text-decoration:none}
+.drop a::after{content:"›";font-size:22px;line-height:1;color:var(--soft)}
+.drop a:hover{color:var(--mad)}
+.drop a[aria-current=page]{color:var(--mad);font-weight:600}
+.drop a[aria-current=page]::after{color:var(--mad)}
+.drop a.dj{justify-content:center;margin-top:14px;border:0;border-radius:999px;background:var(--mad);color:#fff;font-weight:600;padding:12px}
+.drop a.dj::after{content:none}
 @media(max-width:860px){
   header.top .wrap{position:relative;flex-wrap:nowrap}
-  .burger{display:grid!important;place-items:center;background:#fff;color:var(--ink);border-color:var(--line)}
-  .burger[aria-expanded=true]{background:var(--mad);border-color:var(--mad);color:#fff}
-  header.top .wrap .menu,.menu{display:none!important;position:absolute!important;left:0;right:0;top:100%;z-index:40;flex-direction:column;align-items:stretch;gap:0;
-    background:#fff!important;padding:6px max(5vw,16px) 14px!important;border-bottom:1px solid var(--line)!important;box-shadow:0 14px 28px rgba(36,22,29,.12)!important}
-  header.top .wrap .menu.open,.menu.open{display:flex!important}
-  .menu a{display:flex;align-items:center;justify-content:space-between;padding:14px 4px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0;font-size:17px;font-weight:500;color:var(--ink)!important;background:none!important}
-  .menu a::after{content:"›";font-size:22px;line-height:1;color:var(--soft)}
-  .menu a[aria-current=page]{color:var(--mad)!important;font-weight:600}
-  .menu a[aria-current=page]::after{color:var(--mad)}
-  .menu .mjoin{display:flex!important;justify-content:center;margin-top:12px;border:0!important;border-radius:999px;background:var(--mad)!important;color:#fff!important;font-weight:600}
-  .menu .mjoin::after{content:none}
+  header.top .wrap .menu,.menu{display:none!important}
+  .drop{left:0;right:0;width:auto;border-radius:0;border-width:0 0 1px;padding:6px max(5vw,16px) 14px}
 }
+/* the pink header button already says "Become a retailer" above 460px, so the pill is only needed on small phones */
+@media(min-width:461px){.pills a.pj{display:none}}
 .hero .kick{color:var(--tur);font-weight:600;font-size:14px;letter-spacing:.09em;text-transform:uppercase;margin-bottom:14px;line-height:1.5}
 @media(max-width:600px){.hero .kick{font-size:12.5px;letter-spacing:.06em}}
 .cats a:hover img.ph{transform:scale(1.02)}.cats img.ph{transition:transform .25s ease}
@@ -424,6 +430,14 @@ body.intro{overflow:hidden}
     <a href="#contact" data-v="contact">Contact</a>
     <a href="#become-a-retailer" data-v="become-a-retailer" class="pj">Become a retailer</a>
   </nav></div>
+<nav class="drop" id="drop" aria-label="Menu">
+    <a href="#home" data-v="home">Home</a>
+    <a href="#collections" data-v="collections">Collections</a>
+    <a href="#new-arrivals" data-v="new-arrivals">New arrivals</a>
+    <a href="#about" data-v="about">About us</a>
+    <a href="#contact" data-v="contact">Contact</a>
+    <a href="#become-a-retailer" data-v="become-a-retailer" class="dj">Become a retailer</a>
+  </nav>
 </header>
 
 <main id="main">
@@ -1084,21 +1098,22 @@ function route(){
   if (v === 'new-arrivals') renderNA();
   if (v !== 'product') document.title = v === 'collections' && st.cat ? catName(st.cat) + ' · Aarohi' : TITLES[v];
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.dataset.view === v));
-  document.querySelectorAll('.menu a, .pills a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelectorAll('.menu a, .pills a, .drop a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const curPill = document.querySelector('.pills a[aria-current]'); if (curPill) { const pl = curPill.parentElement; pl.scrollTo({left: Math.max(0, curPill.offsetLeft - (pl.clientWidth - curPill.offsetWidth) / 2), behavior: 'smooth'}); }
-  menu.classList.remove('open'); burger.setAttribute('aria-expanded', 'false');
+  document.getElementById('drop').classList.remove('open'); burger.setAttribute('aria-expanded', 'false');
   closeDrawer();
   window.scrollTo(0, 0);
   track('page_view', {page:h});
 }
 const menu = document.getElementById('menu'), burger = document.getElementById('burger');
-burger.addEventListener('click', e => { e.stopPropagation(); const o = menu.classList.toggle('open'); burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? 'Close menu' : 'Menu'); });
+const drop = document.getElementById('drop');
+burger.addEventListener('click', e => { e.stopPropagation(); const o = drop.classList.toggle('open'); burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? 'Close menu' : 'Menu'); });
 const pillsEl = document.getElementById('pills'), pillEnd = () => pillsEl.parentElement.classList.toggle('end', pillsEl.scrollLeft + pillsEl.clientWidth >= pillsEl.scrollWidth - 4);
 pillsEl.addEventListener('scroll', pillEnd, {passive:true}); addEventListener('resize', pillEnd); setTimeout(pillEnd, 0);
-const closeMenu = () => { if (!menu.classList.contains('open')) return; menu.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', 'Menu'); };
-document.addEventListener('click', e => { if (!e.target.closest('#menu,#burger')) closeMenu(); });
+const closeMenu = () => { if (!drop.classList.contains('open')) return; drop.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', 'Menu'); };
+document.addEventListener('click', e => { if (!e.target.closest('#drop,#burger')) closeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
-menu.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
+drop.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
 addEventListener('hashchange', route);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 cart = cart.filter(x => byCode(x.c)); saveList();
