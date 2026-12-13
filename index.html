@@ -275,17 +275,21 @@ body.intro{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.cartbar{transition:none}}
 @media(max-width:600px){.ann .r{display:none}.navact .listbtn span{display:none}.stats{gap:8px}.stats div{padding:10px}.stats b{font-size:21px}.stats span{font-size:13px}.tiles{gap:10px}form.f{grid-template-columns:minmax(0,1fr)}.facts,.steps{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}footer .cols{grid-template-columns:minmax(0,1fr)}.tools{grid-template-columns:minmax(0,1fr)}.spec{grid-template-columns:7em minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card .body{padding:12px}.card h3{font-size:16.5px}.vals div{padding:16px}}
 
-/* tablets and phones: menu links stay visible as a scrollable row under the logo */
+/* tablets and phones: ☰ menu button opens a dropdown with every page */
 @media(max-width:860px){
-  header.top .wrap{flex-wrap:wrap;row-gap:8px}
-  .burger{display:none!important}
-  header.top .wrap .menu,.menu{display:flex!important;position:static!important;order:5;width:100%;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 0 6px;box-shadow:none!important;border:0!important;background:none!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .menu::-webkit-scrollbar{display:none}
-  .menu a{flex:none;padding:8px 15px!important;border:1.5px solid var(--line)!important;border-radius:999px;font-size:15px;white-space:nowrap;color:var(--ink)}
-  .menu a[aria-current=page]{background:var(--mad);color:#fff!important;border-color:var(--mad)!important}
-  .menu .mjoin{display:none!important}
+  header.top .wrap{position:relative;flex-wrap:nowrap}
+  .burger{display:grid!important;place-items:center;background:#fff;color:var(--ink);border-color:var(--line)}
+  .burger[aria-expanded=true]{background:var(--mad);border-color:var(--mad);color:#fff}
+  header.top .wrap .menu,.menu{display:none!important;position:absolute!important;left:0;right:0;top:100%;z-index:40;flex-direction:column;align-items:stretch;gap:0;
+    background:#fff!important;padding:6px max(5vw,16px) 14px!important;border-bottom:1px solid var(--line)!important;box-shadow:0 14px 28px rgba(36,22,29,.12)!important}
+  header.top .wrap .menu.open,.menu.open{display:flex!important}
+  .menu a{display:flex;align-items:center;justify-content:space-between;padding:14px 4px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0;font-size:17px;font-weight:500;color:var(--ink)!important;background:none!important}
+  .menu a::after{content:"›";font-size:22px;line-height:1;color:var(--soft)}
+  .menu a[aria-current=page]{color:var(--mad)!important;font-weight:600}
+  .menu a[aria-current=page]::after{color:var(--mad)}
+  .menu .mjoin{display:flex!important;justify-content:center;margin-top:12px;border:0!important;border-radius:999px;background:var(--mad)!important;color:#fff!important;font-weight:600}
+  .menu .mjoin::after{content:none}
 }
-@media(max-width:460px){.menu .mjoin{display:block!important;color:var(--mad);border-color:var(--mad)!important}}
 .hero .kick{color:var(--tur);font-weight:600;font-size:14px;letter-spacing:.09em;text-transform:uppercase;margin-bottom:14px;line-height:1.5}
 @media(max-width:600px){.hero .kick{font-size:12.5px;letter-spacing:.06em}}
 .cats a:hover img.ph{transform:scale(1.02)}.cats img.ph{transition:transform .25s ease}
@@ -1065,7 +1069,11 @@ function route(){
   track('page_view', {page:h});
 }
 const menu = document.getElementById('menu'), burger = document.getElementById('burger');
-burger.addEventListener('click', () => { const o = menu.classList.toggle('open'); burger.setAttribute('aria-expanded', o); });
+burger.addEventListener('click', e => { e.stopPropagation(); const o = menu.classList.toggle('open'); burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? 'Close menu' : 'Menu'); });
+const closeMenu = () => { if (!menu.classList.contains('open')) return; menu.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', 'Menu'); };
+document.addEventListener('click', e => { if (!e.target.closest('#menu,#burger')) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+menu.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
 addEventListener('hashchange', route);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 cart = cart.filter(x => byCode(x.c)); saveList();
