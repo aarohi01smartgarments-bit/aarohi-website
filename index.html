@@ -332,9 +332,9 @@ header.top{position:sticky}
   .pills a.pj[aria-current=page]{color:#fff}
 }
 /* collections: filters stay with you while scrolling */
-.colwrap{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:32px;align-items:start}
-.colmain{grid-column:1;grid-row:1;min-width:0}
-.colside{grid-column:2;grid-row:1;position:sticky;top:calc(var(--hdr,76px) + 18px);max-height:calc(100vh - var(--hdr,76px) - 36px);overflow:auto;overscroll-behavior:contain;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;scrollbar-width:thin}
+.colwrap{display:grid;grid-template-columns:272px minmax(0,1fr);gap:32px;align-items:start}
+.colmain{grid-column:2;grid-row:1;min-width:0}
+.colside{grid-column:1;grid-row:1;position:sticky;top:calc(var(--hdr,76px) + 18px);max-height:calc(100vh - var(--hdr,76px) - 36px);overflow:auto;overscroll-behavior:contain;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;scrollbar-width:thin}
 .colside .sidehd{font:600 12.5px Jost,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin:0 0 10px}
 .colside .sh2{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .colside .filters{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;margin:0}
@@ -347,7 +347,7 @@ header.top{position:sticky}
 @media(max-width:1000px){
 .colwrap{grid-template-columns:minmax(0,1fr);gap:0}
 .colside{grid-column:1;grid-row:1;top:var(--hdr,64px);z-index:20;max-height:none;overflow:visible;border:0;border-radius:0;padding:10px 0;margin-bottom:14px;background:var(--bg);box-shadow:0 0 0 100vmax var(--bg),0 1px 0 100vmax var(--line);clip-path:inset(0 -100vmax -1px);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.colmain{grid-row:2}
+.colmain{grid-column:1;grid-row:2}
 .colside .sidehd{display:none}
 .colside .filters{flex-direction:row;flex:1;min-width:0;overflow-x:auto;gap:8px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:18px}
 .colside .filters::-webkit-scrollbar{display:none}
