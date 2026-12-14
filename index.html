@@ -363,6 +363,7 @@ header.top{position:sticky}
 .cdot i{display:block;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line)}
 .cdot[aria-pressed=true] i{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--ink)}
 .cdot:only-of-type{cursor:default}.cdot:only-of-type[aria-pressed=true] i{box-shadow:none}
+.shareph{display:grid;gap:6px}.shareph p{font-size:13.5px;color:var(--soft);margin:0}
 </style>
 </head>
 <body>
@@ -741,6 +742,10 @@ header.top{position:sticky}
     <div id="listRows"></div>
     <div class="note" id="listNote"><label for="cartShop">Shop name and city <span style="font-weight:400;color:var(--soft)">(optional)</span></label><input id="cartShop" autocomplete="organization" placeholder="e.g. Lakshmi Boutique, Mysuru"></div>
     <a class="btn wa" id="listSend" href="#" target="_blank" rel="noopener">Send enquiry on WhatsApp</a>
+    <div class="shareph" id="sharePh" hidden>
+      <button class="btn ghost" type="button" id="sharePhBtn">📷 Also send the photos</button>
+      <p>Sends the actual kurta photos. Choose <b>WhatsApp</b>, then the <b>Aarohi</b> chat (<span data-s="phone1">+91 99720 26115</span>).</p>
+    </div>
     <button class="btn ghost sm" type="button" id="listClear">Empty cart</button>
   </div>
 </div>
@@ -837,6 +842,9 @@ const byCode = c => P.find(p => p.code.toLowerCase() === String(c).toLowerCase()
 const sizesOf = s => { const all = ['S','M','L','XL','XXL','3XL']; const [a,b] = s.split('–'); return all.slice(all.indexOf(a), all.indexOf(b) + 1); };
 const fmtD = s => parseD(s).toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short', year:'numeric'});
 const pageUrl = h => location.href.split('#')[0] + '#' + h;
+const absUrl = u => { try { return new URL(u, location.href).href; } catch(e) { return u; } };
+const photoFor = (p, ci) => { if (!p || !p.photo) return ''; const ph = (typeof colPhotos === 'function' ? colPhotos(p, ci || 0) : p.photos); return absUrl(ph[0] || p.photo); };
+const colIndex = (p, name) => Math.max(0, p.colors.findIndex(c => c[0] === name));
 
 /* ---------- analytics hook (GA4 / Meta Pixel go here) ---------- */
 const track = (ev, data) => { try { window.gtag && gtag('event', ev, data); window.fbq && fbq('trackCustom', ev, data); } catch(e) {} };
@@ -845,7 +853,7 @@ const track = (ev, data) => { try { window.gtag && gtag('event', ev, data); wind
 const wa = t => 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(t);
 const GEN = 'Hello Aarohi, I run a clothing shop and would like your wholesale catalogue.';
 document.querySelectorAll('.wa-gen').forEach(a => { a.href = wa(GEN); a.addEventListener('click', () => track('whatsapp_click', {place:'general'})); });
-const waProduct = (p, col) => wa(`Hello Aarohi, I'm interested in style ${p.code} (${p.name}${col ? ', ' + col : ''}). Please share wholesale price and availability.\n${pageUrl('style-' + p.code.toLowerCase())}`);
+const waProduct = (p, col) => { const ph = photoFor(p, colIndex(p, col)); return wa(`Hello Aarohi, I'm interested in style ${p.code} (${p.name}${col ? ', ' + col : ''}). Please share wholesale price and availability.${ph ? '\nPhoto: ' + ph : ''}\n${pageUrl('style-' + p.code.toLowerCase())}`); };
 
 /* ---------- garment illustrations ---------- */
 let uid = 0;
@@ -912,22 +920,29 @@ const addLabel = on => on ? 'In cart ✓' : bagIcon + 'Add to cart';
 const bundles = n => n + (n === 1 ? ' bundle' : ' bundles');
 function syncButtons(c){ document.querySelectorAll(`[data-add="${c}"]`).forEach(b => { b.setAttribute('aria-pressed', inList(c)); b.innerHTML = addLabel(inList(c)); }); }
 function saveList(){ try { localStorage.setItem(LKEY, JSON.stringify(cart)); } catch(e) {} renderList(); }
+let curPd = null;
+function pickedColour(c){
+  const p = byCode(c); if (!p || p.colors.length < 2) return '';
+  if (curPd && curPd.code === c && document.querySelector('.view.on[data-view="product"]')) return p.colors[curPd.ci][0];
+  const d = document.querySelector(`.cdot[data-cc="${c}"][aria-pressed="true"]`); return d ? p.colors[+d.dataset.ci][0] : '';
+}
 function toggleList(c){
-  cart = inList(c) ? cart.filter(x => x.c !== c) : [...cart, {c, q:1}];
+  cart = inList(c) ? cart.filter(x => x.c !== c) : [...cart, {c, q:1, col:pickedColour(c)}];
   saveList(); syncButtons(c);
   toast(inList(c) ? `${c} added to cart · ${cart.length} ${cart.length === 1 ? 'design' : 'designs'}` : `${c} removed from cart`);
 }
 function cartMessage(){
-  const lines = cart.map(x => { const p = byCode(x.c); return `• ${p.code} – ${p.name} – ${bundles(x.q)}`; }).join('\n');
+  const lines = cart.map(x => { const p = byCode(x.c), ph = photoFor(p, colIndex(p, x.col)); return `• ${p.code} – ${p.name}${x.col ? ' (' + x.col + ')' : ''} – ${bundles(x.q)}${ph ? '\n   Photo: ' + ph : ''}`; }).join('\n');
   return `Hello Aarohi, I'm a retailer${shopNote ? ' (' + shopNote + ')' : ''}. I'd like to enquire about these designs:\n${lines}\n\nPlease share wholesale prices, colours and availability.`;
 }
 function renderList(){
   const n = cart.length;
   document.getElementById('listCount').textContent = n;
-  document.getElementById('listRows').innerHTML = n ? cart.map(x => { const p = byCode(x.c); return `<div class="row">${garment(p,0,{tight:true})}<div><b>${p.code}</b><br><span style="color:var(--soft);font-size:14.5px">${esc(p.name)}</span><br><span class="qty"><button type="button" data-q="${p.code}" data-d="-1" aria-label="Fewer bundles of ${p.code}">−</button><span>${bundles(x.q)}</span><button type="button" data-q="${p.code}" data-d="1" aria-label="More bundles of ${p.code}">+</button></span></div><button class="x" type="button" data-rm="${p.code}" aria-label="Remove ${p.code}">✕</button></div>`; }).join('') : '<p class="empty">Your cart is empty. Tap “Add to cart” on any design you like.</p>';
+  document.getElementById('listRows').innerHTML = n ? cart.map(x => { const p = byCode(x.c); return `<div class="row">${p.photo ? `<img class="ph" src="${esc(smallOf(photoFor(p, colIndex(p, x.col))))}" alt="" loading="lazy">` : garment(p,0,{tight:true})}<div><b>${p.code}</b><br><span style="color:var(--soft);font-size:14.5px">${esc(p.name)}${x.col ? ' · ' + esc(x.col) : ''}</span><br><span class="qty"><button type="button" data-q="${p.code}" data-d="-1" aria-label="Fewer bundles of ${p.code}">−</button><span>${bundles(x.q)}</span><button type="button" data-q="${p.code}" data-d="1" aria-label="More bundles of ${p.code}">+</button></span></div><button class="x" type="button" data-rm="${p.code}" aria-label="Remove ${p.code}">✕</button></div>`; }).join('') : '<p class="empty">Your cart is empty. Tap “Add to cart” on any design you like.</p>';
   const msg = wa(cartMessage());
   for (const id of ['listSend', 'cbSend']) document.getElementById(id).href = msg;
   document.getElementById('listSend').style.display = n ? '' : 'none';
+  document.getElementById('sharePh').hidden = !(n && canSharePh && cart.some(x => (byCode(x.c) || {}).photo));
   document.getElementById('listClear').style.display = n ? '' : 'none';
   document.getElementById('listNote').style.display = n ? '' : 'none';
   const total = cart.reduce((a, x) => a + x.q, 0);
@@ -935,6 +950,25 @@ function renderList(){
   document.getElementById('cartbar').classList.toggle('on', n > 0);
   document.body.classList.toggle('hascart', n > 0);
 }
+let canSharePh = false;
+try { canSharePh = !!(navigator.canShare && navigator.canShare({files:[new File([''], 'a.jpg', {type:'image/jpeg'})]})); } catch(e) {}
+document.getElementById('sharePhBtn').addEventListener('click', async () => {
+  const b = document.getElementById('sharePhBtn'), old = b.textContent; b.disabled = true; b.textContent = 'Preparing photos…';
+  try {
+    const files = [];
+    for (const x of cart) {
+      const p = byCode(x.c), u = photoFor(p, colIndex(p, x.col)); if (!u) continue;
+      const r = await fetch(u); if (!r.ok) continue;
+      const bl = await r.blob();
+      files.push(new File([bl], `${p.code}${x.col ? '-' + x.col.replace(/[^a-z0-9]+/gi, '-') : ''}.jpg`, {type: bl.type || 'image/jpeg'}));
+    }
+    if (!files.length) throw new Error('none');
+    const data = {files, text: cartMessage()};
+    await navigator.share(navigator.canShare(data) ? data : {files});
+    track('whatsapp_click', {place:'share_photos', items:files.length});
+  } catch(e) { if (e && e.name !== 'AbortError') toast('Could not share the photos here. Send the enquiry instead: it includes a photo link for each design.'); }
+  b.disabled = false; b.textContent = old;
+});
 const drawer = document.getElementById('drawer');
 const openDrawer = () => { drawer.classList.add('on'); drawer.setAttribute('aria-hidden', 'false'); document.getElementById('closeList').focus(); };
 const closeDrawer = () => { drawer.classList.remove('on'); drawer.setAttribute('aria-hidden', 'true'); };
@@ -1097,8 +1131,9 @@ function renderProduct(code){
   draw();
   th.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; view = +b.dataset.v; if (!p.photo && view < p.colors.length) setColour(view, false); draw(); });
   th.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = viewsAll().length; view = (view + (e.key === 'ArrowRight' ? 1 : n - 1)) % n; draw(); th.querySelector(`[data-v="${view}"]`).focus(); } });
+  curPd = {code:p.code, ci};
   function setColour(i, redraw = true){
-    ci = i;
+    ci = i; curPd = {code:p.code, ci};
     document.querySelectorAll('#pSw button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.ci === i));
     document.getElementById('pWa').href = waProduct(p, p.colors[i][0]);
     if (redraw) { view = p.photo ? 0 : i; draw(); }
