@@ -331,6 +331,33 @@ header.top{position:sticky}
   .pills a.pj{color:var(--mad);border-color:var(--mad)}
   .pills a.pj[aria-current=page]{color:#fff}
 }
+/* collections: filters stay with you while scrolling */
+.colwrap{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:32px;align-items:start}
+.colmain{grid-column:1;grid-row:1;min-width:0}
+.colside{grid-column:2;grid-row:1;position:sticky;top:calc(var(--hdr,76px) + 18px);max-height:calc(100vh - var(--hdr,76px) - 36px);overflow:auto;overscroll-behavior:contain;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;scrollbar-width:thin}
+.colside .sidehd{font:600 12.5px Jost,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin:0 0 10px}
+.colside .sh2{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.colside .filters{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;margin:0}
+.colside .filters .chip{width:100%;text-align:left;border-color:transparent;background:transparent}
+.colside .filters .chip:hover{background:var(--blush,#fdf1f5)}
+.colside .filters .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.colside .tools{grid-template-columns:minmax(0,1fr);margin:0}
+.colside .tools .q{grid-column:auto}
+.ftog{display:none}
+@media(max-width:1000px){
+.colwrap{grid-template-columns:minmax(0,1fr);gap:0}
+.colside{grid-column:1;grid-row:1;top:var(--hdr,64px);z-index:20;max-height:none;overflow:visible;border:0;border-radius:0;padding:10px 0;margin-bottom:14px;background:var(--bg);box-shadow:0 0 0 100vmax var(--bg),0 1px 0 100vmax var(--line);clip-path:inset(0 -100vmax -1px);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.colmain{grid-row:2}
+.colside .sidehd{display:none}
+.colside .filters{flex-direction:row;flex:1;min-width:0;overflow-x:auto;gap:8px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:18px}
+.colside .filters::-webkit-scrollbar{display:none}
+.colside .filters .chip{flex:none;width:auto;min-height:38px;padding:0 14px;font-size:14px;border-color:var(--line);background:var(--card)}
+.ftog{display:inline-flex;align-items:center;gap:6px;min-height:38px;font-size:14px;flex:none}
+.ftog[aria-expanded=true],.ftog.on{border-color:var(--mad);color:var(--mad)}
+.colside .tools{display:none;flex-basis:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 0}
+.colside .tools .q{grid-column:1/-1}
+.colside.fopen .tools{display:grid}
+}
 </style>
 </head>
 <body>
@@ -518,15 +545,24 @@ header.top{position:sticky}
 <section class="view" data-view="collections">
   <div class="phead"><div class="wrap"><p class="crumb"><a href="#home">Home</a> / Collections</p><h1 id="colTitle">All collections</h1><p class="sub" style="margin-top:10px">Search by style number, design name or fabric. Prices are shared privately with registered retailers.</p></div></div>
   <div class="band" style="padding-top:28px"><div class="wrap">
+    <div class="colwrap" id="colWrap">
+    <aside class="colside" id="colSide" aria-label="Filter designs">
+    <p class="sidehd">Collections</p>
     <div class="filters" id="colChips" role="group" aria-label="Collection"></div>
-    <div class="tools">
+    <button class="chip ftog" type="button" id="fTog" aria-expanded="false" aria-controls="colTools"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span id="fTogTx">Filters</span></button>
+    <p class="sidehd sh2">Refine</p>
+    <div class="tools" id="colTools">
       <input class="q" id="q" type="search" placeholder="Search style no., name or fabric" aria-label="Search designs">
       <select id="fAvail" aria-label="Availability"><option value="">Any availability</option><option value="ready">Ready stock</option><option value="few">Few bundles left</option><option value="mto">Made to order</option></select>
       <select id="fSort" aria-label="Sort"><option value="new">Newest first</option><option value="style">Style number</option><option value="name">Name A–Z</option></select>
       <label class="chk"><input type="checkbox" id="fNew"> New only</label>
     </div>
+    </aside>
+    <div class="colmain">
     <p class="count" id="colCount" aria-live="polite"></p>
     <div class="grid" id="colGrid"></div>
+    </div>
+    </div>
   </div></div>
 </section>
 
@@ -971,6 +1007,10 @@ function renderCol(){
   let r = P.filter(p => (!st.cat || p.cat === st.cat) && (!st.avail || p.avail === st.avail) && (!st.newOnly || p.isNew) && (!q || [p.code, p.name, p.fabric, catName(p.cat), ...p.colors.map(c => c[0])].join(' ').toLowerCase().includes(q)));
   r.sort(st.sort === 'style' ? (a, b) => a.code.localeCompare(b.code) : st.sort === 'name' ? (a, b) => a.name.localeCompare(b.name) : (a, b) => b.date.localeCompare(a.date) || a.code.localeCompare(b.code));
   document.getElementById('colCount').textContent = r.length + (r.length === 1 ? ' design' : ' designs');
+  const nf = (st.q.trim() ? 1 : 0) + (st.avail ? 1 : 0) + (st.newOnly ? 1 : 0);
+  document.getElementById('fTogTx').textContent = nf ? 'Filters (' + nf + ')' : 'Filters';
+  document.getElementById('fTog').classList.toggle('on', nf > 0);
+  const pc = colChips.querySelector('[aria-pressed=true]'); if (pc && colChips.scrollWidth > colChips.clientWidth) colChips.scrollLeft = Math.max(0, pc.offsetLeft - colChips.offsetLeft - 12);
   document.getElementById('colGrid').innerHTML = r.length ? r.map(card).join('') : `<div class="empty" style="grid-column:1/-1">No designs match. Try another style number or <button class="chip" type="button" id="resetF">clear filters</button></div>`;
 }
 colChips.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; location.hash = b.dataset.cat ? 'cat-' + b.dataset.cat : 'collections'; });
@@ -979,6 +1019,9 @@ document.getElementById('fAvail').addEventListener('change', e => { st.avail = e
 document.getElementById('fSort').addEventListener('change', e => { st.sort = e.target.value; renderCol(); });
 document.getElementById('fNew').addEventListener('change', e => { st.newOnly = e.target.checked; renderCol(); });
 document.getElementById('colGrid').addEventListener('click', e => { if (e.target.id === 'resetF') { st.q = ''; st.avail = ''; st.newOnly = false; document.getElementById('q').value = ''; document.getElementById('fAvail').value = ''; document.getElementById('fNew').checked = false; location.hash = 'collections'; renderCol(); } });
+
+document.getElementById('fTog').addEventListener('click', () => { const sd = document.getElementById('colSide'); const o = sd.classList.toggle('fopen'); document.getElementById('fTog').setAttribute('aria-expanded', o); });
+(() => { const hd = document.querySelector('header.top'); const setH = () => document.documentElement.style.setProperty('--hdr', hd.offsetHeight + 'px'); setH(); if (window.ResizeObserver) new ResizeObserver(setH).observe(hd); addEventListener('resize', setH); })();
 
 /* ---------- new arrivals ---------- */
 let naCat = '';
@@ -1088,6 +1131,7 @@ document.querySelectorAll('form.f').forEach(f => f.addEventListener('input', e =
 
 /* ---------- router ---------- */
 const TITLES = {home:'Aarohi Wholesale', collections:'Collections · Aarohi', 'new-arrivals':'New arrivals · Aarohi', about:'About us · Aarohi', 'become-a-retailer':'Become a retailer · Aarohi', contact:'Contact · Aarohi'};
+let lastView = '';
 function route(){
   const h = location.hash.slice(1).toLowerCase() || 'home';
   let v = h;
@@ -1103,7 +1147,10 @@ function route(){
   const curPill = document.querySelector('.pills a[aria-current]'); if (curPill) { const pl = curPill.parentElement; pl.scrollTo({left: Math.max(0, curPill.offsetLeft - (pl.clientWidth - curPill.offsetWidth) / 2), behavior: 'smooth'}); }
   document.getElementById('drop').classList.remove('open'); burger.setAttribute('aria-expanded', 'false');
   closeDrawer();
-  window.scrollTo(0, 0);
+  const cw = document.getElementById('colWrap');
+  if (v === 'collections' && lastView === 'collections' && cw) { const y = cw.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr')) || 70) - 12; window.scrollTo(0, Math.min(scrollY, y)); }
+  else window.scrollTo(0, 0);
+  lastView = v;
   track('page_view', {page:h});
 }
 const menu = document.getElementById('menu'), burger = document.getElementById('burger');
