@@ -358,6 +358,11 @@ header.top{position:sticky}
 .colside .tools .q{grid-column:1/-1}
 .colside.fopen .tools{display:grid}
 }
+.dots{gap:4px}
+.cdot{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;background:none;border-radius:50%;cursor:pointer}
+.cdot i{display:block;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line)}
+.cdot[aria-pressed=true] i{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--ink)}
+.cdot:only-of-type{cursor:default}.cdot:only-of-type[aria-pressed=true] i{box-shadow:none}
 </style>
 </head>
 <body>
@@ -791,7 +796,7 @@ const FALLBACK = [
 /* live data: kurtas and contact settings come from the Aarohi database (Supabase); the list above is only a backup */
 const SBC = window.AAROHI_SUPABASE;
 const fromDb = r => ({code:r.code, name:r.name, cat:r.cat, shape:'kurti', pat:'floral', fabric:r.fabric || '',
-  colors:(r.colors && r.colors.length ? r.colors : [{name:'As shown', hex:'#c8076f'}]).map(c => [c.name, c.hex, c.hex]),
+  colors:(r.colors && r.colors.length ? r.colors : [{name:'As shown', hex:'#c8076f'}]).map(c => [c.name, c.hex, c.hex, c.photos || []]),
   sizes:r.sizes || 'S–XXL', avail:r.avail, date:r.created_at, desc:r.description || '', photo:(r.photos || [])[0] || '', photos:r.photos || [],
   focus:r.focus || '50% 30%', isNew:!!r.is_new, featured:!!r.featured});
 let P = FALLBACK, SETTINGS = null;
@@ -953,6 +958,16 @@ let tT = 0;
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), 1800); }
 
 /* ---------- cards ---------- */
+/* photos for one colour: its own photos first; if it has none, the photos not tied to any colour (or all) */
+function colPhotos(p, ci){
+  const own = ((p.colors[ci] || [])[3] || []).filter(u => p.photos.includes(u));
+  if (own.length) return own;
+  const tagged = new Set(p.colors.flatMap(c => c[3] || []));
+  const free = p.photos.filter(u => !tagged.has(u));
+  return free.length ? free : p.photos;
+}
+const smallOf = u => /\/storage\/v1\/object\/public\/.+\.jpg$/.test(u) ? u.replace(/\.jpg$/, '-sm.jpg') : u;
+let pickCol = null;
 function card(p){
   const on = inList(p.code);
   const href = '#style-' + p.code.toLowerCase();
@@ -961,7 +976,7 @@ function card(p){
     <div class="body">
       <h3><a href="${href}">${esc(p.name)}</a></h3>
       <p class="meta">${catName(p.cat)} · ${esc(p.fabric)}</p>
-      <div class="dots" aria-label="${p.colors.length} colours">${p.colors.map(c => `<i style="background:${c[1]}" title="${esc(c[0])}"></i>`).join('')}<span class="meta" style="margin-left:4px">${p.sizes}</span></div>
+      <div class="dots" role="group" aria-label="${p.colors.length} colours">${p.colors.map((c, i) => `<button type="button" class="cdot" data-cc="${p.code}" data-ci="${i}" aria-pressed="${i === 0}" aria-label="${esc(c[0])}" title="${esc(c[0])}"><i style="background:${c[1]}"></i></button>`).join('')}<span class="meta" style="margin-left:4px">${p.sizes}</span></div>
       <p class="avail ${p.avail}">${AV[p.avail]}</p>
       <p class="bundle">Wholesale price on request</p>
       <button class="addc" type="button" data-add="${p.code}" aria-pressed="${on}" aria-label="Add ${p.code} to cart">${addLabel(on)}</button>
@@ -969,6 +984,14 @@ function card(p){
 }
 document.addEventListener('click', e => {
   const add = e.target.closest('[data-add]'); if (add) { toggleList(add.dataset.add); return; }
+  const cd = e.target.closest('.cdot'); if (cd) {
+    const p = byCode(cd.dataset.cc), ci = +cd.dataset.ci; if (!p) return;
+    const art = cd.closest('.card'); art.querySelectorAll('.cdot').forEach(b => b.setAttribute('aria-pressed', b === cd));
+    const img = art.querySelector('.pic img.ph'), u = colPhotos(p, ci)[0];
+    if (img && u) { img.onerror = () => { img.onerror = null; img.src = u; }; img.src = smallOf(u); }
+    pickCol = {code:p.code, ci};
+    return;
+  }
   const w = e.target.closest('[data-wa]'); if (w) track('whatsapp_click', {place:'product', style:w.dataset.wa});
 });
 
@@ -1037,10 +1060,10 @@ function renderProduct(code){
   const p = byCode(code);
   const wrap = document.getElementById('pdWrap');
   if (!p) { wrap.innerHTML = `<div class="empty"><h2>Design not found</h2><p style="margin:10px 0 16px">This style may have been removed.</p><a class="btn" href="#collections">Browse collections</a></div>`; document.getElementById('related').innerHTML = ''; return; }
-  let ci = 0, view = 0;
-  const views = () => p.photo
-    ? [...p.photos.map((u, i) => ({k:'f' + i, html:`<img class="ph" src="${esc(u)}" alt="${esc(p.name)}, style ${p.code}, photo ${i + 1}" style="object-position:50% 20%">`, label:i ? 'Photo ' + (i + 1) : 'Full look'})), {k:'z', html:`<img class="ph zoom" src="${p.photo}" alt="Close-up of the embroidery and fabric" style="transform-origin:${p.focus}">`, label:'Detail close-up'}]
-    : [...p.colors.map((c, i) => ({k:'c' + i, html:garment(p, i), label:c[0] + ' front'})), {k:'d', html:swatch(p, ci), label:'Fabric close-up'}];
+  let ci = pickCol && pickCol.code === p.code && p.colors[pickCol.ci] ? pickCol.ci : 0, view = 0; pickCol = null;
+  const views = () => { if (!p.photo) return null; const ph = colPhotos(p, ci), cn = p.colors.length > 1 ? p.colors[ci][0] + ', ' : '';
+    return [...ph.map((u, i) => ({k:'f' + i, html:`<img class="ph" src="${esc(u)}" alt="${esc(p.name)}, ${esc(cn)}style ${p.code}, photo ${i + 1}" style="object-position:50% 20%">`, label:(cn ? cn : '') + (i ? 'photo ' + (i + 1) : 'full look')})), {k:'z', html:`<img class="ph zoom" src="${esc(ph[0])}" alt="Close-up of the embroidery and fabric" style="transform-origin:${p.focus}">`, label:'Detail close-up'}]; };
+  const viewsAll = () => views() || [...p.colors.map((c, i) => ({k:'c' + i, html:garment(p, i), label:c[0] + ' front'})), {k:'d', html:swatch(p, ci), label:'Fabric close-up'}];
   const on = inList(p.code);
   wrap.innerHTML = `<p class="crumb"><a href="#home">Home</a> / <a href="#cat-${p.cat}">${catName(p.cat)}</a> / ${p.code}</p>
   <div class="pd">
@@ -1053,13 +1076,13 @@ function renderProduct(code){
       <dl class="spec">
         <dt>Collection</dt><dd><a href="#cat-${p.cat}">${catName(p.cat)}</a></dd>
         <dt>Fabric</dt><dd>${esc(p.fabric)}</dd>
-        <dt>Colours</dt><dd><div class="sw" id="pSw">${p.colors.map((c, i) => `<button type="button" data-ci="${i}" aria-pressed="${i === 0}"><i style="background:${c[1]}"></i>${esc(c[0])}</button>`).join('')}</div></dd>
+        <dt>Colours</dt><dd><div class="sw" id="pSw">${p.colors.map((c, i) => `<button type="button" data-ci="${i}" aria-pressed="${i === ci}"><i style="background:${c[1]}"></i>${esc(c[0])}</button>`).join('')}</div></dd>
         <dt>Sizes</dt><dd><div class="sizes">${sizesOf(p.sizes).map(s => `<span>${s}</span>`).join('')}</div></dd>
         <dt>Added</dt><dd>${fmtD(p.date)}</dd>
       </dl>
       <p class="pnote">Wholesale prices, MOQ and terms are shared privately with retailers. Enquire on WhatsApp with this style number.</p>
       <div class="pacts">
-        <a class="btn wa" id="pWa" href="${waProduct(p, p.colors[0][0])}" target="_blank" rel="noopener" data-wa="${p.code}">Enquire on WhatsApp</a>
+        <a class="btn wa" id="pWa" href="${waProduct(p, p.colors[ci][0])}" target="_blank" rel="noopener" data-wa="${p.code}">Enquire on WhatsApp</a>
         <button class="addc" style="width:auto;padding:0 22px" type="button" data-add="${p.code}" aria-pressed="${on}">${addLabel(on)}</button>
         <button class="addl" style="min-height:46px;padding:0 18px" type="button" id="pCopy">Copy link</button>
       </div>
@@ -1067,13 +1090,13 @@ function renderProduct(code){
   </div>`;
   const main = document.getElementById('gMain'), th = document.getElementById('gThumbs');
   const draw = () => {
-    const v = views();
+    const v = viewsAll(); if (view >= v.length) view = 0;
     main.innerHTML = v[view].html + `<span class="stag">${p.code}</span>`;
     th.innerHTML = v.map((x, i) => `<button type="button" data-v="${i}" aria-label="${esc(x.label)}" aria-current="${i === view}">${x.html}</button>`).join('');
   };
   draw();
   th.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; view = +b.dataset.v; if (!p.photo && view < p.colors.length) setColour(view, false); draw(); });
-  th.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = views().length; view = (view + (e.key === 'ArrowRight' ? 1 : n - 1)) % n; draw(); th.querySelector(`[data-v="${view}"]`).focus(); } });
+  th.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = viewsAll().length; view = (view + (e.key === 'ArrowRight' ? 1 : n - 1)) % n; draw(); th.querySelector(`[data-v="${view}"]`).focus(); } });
   function setColour(i, redraw = true){
     ci = i;
     document.querySelectorAll('#pSw button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.ci === i));

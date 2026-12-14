@@ -116,6 +116,16 @@ main{padding:20px 0 80px}
 .toast.on{transform:translate(-50%,0)}
 .toast.bad{background:var(--bad)}
 @media(max-width:640px){.row2,.stats4{grid-template-columns:minmax(0,1fr)}.eq dl{grid-template-columns:minmax(0,1fr)}.eq dt{margin-top:4px}header.top .who{display:none}}
+.crow{grid-template-columns:minmax(0,1fr) 54px auto 44px}
+.crow .cph{position:relative;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 12px;border-radius:12px;border:1.5px solid #dcc6cf;background:#fff;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.crow .cph input{position:absolute;width:1px;height:1px;opacity:0}
+.crow .cph em{font-style:normal;color:var(--soft);font-weight:500}
+.photo{aspect-ratio:auto;display:flex;flex-direction:column}
+.photo .pimg{position:relative;aspect-ratio:4/5;overflow:hidden}
+.photo select.ptag{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:7px 8px;font-size:13px;background:#fff;min-height:0}
+.photo .cdot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:4px;border:1px solid rgba(0,0,0,.2)}
+.photo .ctag{position:absolute;top:6px;right:6px;background:#fff;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:560px){.crow{grid-template-columns:minmax(0,1fr) 48px 44px}.crow .cph{grid-column:1/-1;justify-content:center}}
 </style>
 </head>
 <body>
@@ -234,7 +244,7 @@ main{padding:20px 0 80px}
     <div class="pb">
       <div class="fld">
         <label>Photos</label>
-        <span class="hint" style="margin-top:-4px">The first photo shows on the website card. Use ◀ ▶ to change the order. Big photos are made smaller automatically.</span>
+        <span class="hint" style="margin-top:-4px">The first photo shows on the website card. Use ◀ ▶ to change the order. Under each photo, choose which colour it shows, so retailers see the right photos when they tap a colour.</span>
         <div class="photos" id="edPh"></div>
       </div>
       <div class="row2">
@@ -244,7 +254,7 @@ main{padding:20px 0 80px}
       <div class="fld"><label for="eName">Name *</label><input id="eName" type="text" required maxlength="160" placeholder="e.g. Maroon embroidered kurta set"></div>
       <div class="fld"><label for="eDesc">Description</label><textarea id="eDesc" placeholder="Neckline, sleeves, work, what it's paired with…"></textarea></div>
       <div class="row2">
-        <div class="fld"><label for="eFab">Fabric</label><input id="eFab" type="text" list="fabList" placeholder="e.g. Cotton blend"><datalist id="fabList"><option>Cotton</option><option>Cotton blend</option><option>Cotton silk</option><option>Rayon</option><option>Muslin</option><option>Chanderi</option><option>Georgette</option><option>Denim</option><option>Linen</option></datalist></div>
+        <div class="fld"><label for="eFab">Fabric</label><input id="eFab" type="text" maxlength="120" autocomplete="off" placeholder="Type anything, e.g. Pure cotton with silk lining"></div>
         <div class="fld"><label for="eAv">Availability</label><select id="eAv"><option value="ready">Ready stock</option><option value="few">Few bundles left</option><option value="mto">Made to order</option></select></div>
       </div>
       <div class="row2">
@@ -253,6 +263,7 @@ main{padding:20px 0 80px}
       </div>
       <div class="fld">
         <label>Colours</label>
+        <span class="hint" style="margin-top:-4px">Add each colour of this style. Use <b>📷 Photos</b> on a colour to upload photos of that colour.</span>
         <div class="colors" id="eCols"></div>
         <button class="btn ghost sm" type="button" id="eColAdd" style="justify-self:start">+ Add colour</button>
       </div>
@@ -400,16 +411,21 @@ $('pCsv').addEventListener('click', () => downloadCsv('aarohi-kurtas.csv', produ
 /* ---------- editor ---------- */
 $('eCat').innerHTML = CATS.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('');
 $('eS1').innerHTML = $('eS2').innerHTML = SIZES.map(s => `<option>${s}</option>`).join('');
-let cur = null, photos = [], uploaded = [], removed = [], uploading = 0;
+let cur = null, photos = [], uploaded = [], removed = [], uploading = 0, ptag = new Map(), ckey = 0;
+const colRows = () => [...$('eCols').querySelectorAll('.crow')].map((r, i) => ({ k: r.dataset.k, name: r.querySelector('input[type=text]').value.trim() || 'Colour ' + (i + 1), hex: r.querySelector('input[type=color]').value }));
 function colorRow(c = {name:'', hex:'#c8076f'}){
-  const d = document.createElement('div'); d.className = 'crow';
-  d.innerHTML = `<input type="text" placeholder="Colour name, e.g. Maroon" value="${esc(c.name)}" aria-label="Colour name"><input type="color" value="${esc(c.hex)}" aria-label="Colour"><button type="button" aria-label="Remove colour">✕</button>`;
-  d.querySelector('button').addEventListener('click', () => d.remove());
+  const d = document.createElement('div'); d.className = 'crow'; d.dataset.k = 'c' + (++ckey);
+  d.innerHTML = `<input type="text" placeholder="Colour name, e.g. Maroon" value="${esc(c.name)}" aria-label="Colour name"><input type="color" value="${esc(c.hex)}" aria-label="Colour"><label class="cph" title="Upload photos of this colour">📷 Photos <em data-cnt></em><input type="file" accept="image/*" multiple aria-label="Upload photos of this colour"></label><button type="button" aria-label="Remove colour">✕</button>`;
+  d.querySelector('button').addEventListener('click', () => { for (const [u, k] of [...ptag]) if (k === d.dataset.k) ptag.delete(u); d.remove(); drawPhotos(); });
+  d.querySelector('.cph input').addEventListener('change', e => { const fl = [...e.target.files]; e.target.value = ''; uploadFiles(fl, d.dataset.k); });
+  let t; d.addEventListener('input', () => { clearTimeout(t); t = setTimeout(drawPhotos, 250); });
   $('eCols').appendChild(d);
+  (c.photos || []).forEach(u => ptag.set(u, d.dataset.k));
+  return d;
 }
-$('eColAdd').addEventListener('click', () => colorRow());
+$('eColAdd').addEventListener('click', () => { colorRow().querySelector('input[type=text]').focus(); drawPhotos(); });
 function openEditor(p){
-  cur = p || null; photos = p ? [...p.photos] : []; uploaded = []; removed = [];
+  cur = p || null; photos = p ? [...p.photos] : []; uploaded = []; removed = []; ptag = new Map();
   $('edT').textContent = p ? 'Edit ' + p.code : 'Add kurta';
   $('eCode').value = p ? p.code : ''; $('eName').value = p ? p.name : ''; $('eDesc').value = p ? p.description : '';
   $('eCat').value = p ? p.cat : 'kurtis'; $('eFab').value = p ? p.fabric : ''; $('eAv').value = p ? p.avail : 'ready';
@@ -431,7 +447,10 @@ const withSmall = paths => paths.flatMap(p => [p, smallPath(p)]);
 const small = u => /\/storage\/v1\/object\/public\/.+\.jpg$/.test(u) ? u.replace(/\.jpg$/, '-sm.jpg') : u;
 const pathOf = url => { const m = String(url).split('/storage/v1/object/public/' + BUCKET + '/')[1]; return m ? decodeURIComponent(m.split('?')[0]) : null; };
 function drawPhotos(){
-  $('edPh').innerHTML = photos.map((u, i) => `<div class="photo"><img src="${esc(u)}" alt="Photo ${i + 1}">${i === 0 ? '<span class="main">Main</span>' : ''}<div class="tools"><button type="button" data-mv="${i}" data-d="-1" aria-label="Move left" ${i === 0 ? 'disabled' : ''}>◀</button><button type="button" data-rm="${i}" aria-label="Remove photo">✕</button><button type="button" data-mv="${i}" data-d="1" aria-label="Move right" ${i === photos.length - 1 ? 'disabled' : ''}>▶</button></div></div>`).join('')
+  const cr = colRows(), byK = Object.fromEntries(cr.map(c => [c.k, c]));
+  for (const [u, k] of [...ptag]) if (!byK[k] || !photos.includes(u)) ptag.delete(u);
+  document.querySelectorAll('#eCols .crow').forEach(r => { const n = photos.filter(u => ptag.get(u) === r.dataset.k).length; r.querySelector('[data-cnt]').textContent = n ? '(' + n + ')' : ''; });
+  $('edPh').innerHTML = photos.map((u, i) => { const t = byK[ptag.get(u)]; return `<div class="photo"><div class="pimg"><img src="${esc(u)}" alt="Photo ${i + 1}">${i === 0 ? '<span class="main">Main</span>' : ''}${t ? `<span class="ctag"><span class="cdot" style="background:${esc(t.hex)}"></span>${esc(t.name)}</span>` : ''}<div class="tools"><button type="button" data-mv="${i}" data-d="-1" aria-label="Move left" ${i === 0 ? 'disabled' : ''}>◀</button><button type="button" data-rm="${i}" aria-label="Remove photo">✕</button><button type="button" data-mv="${i}" data-d="1" aria-label="Move right" ${i === photos.length - 1 ? 'disabled' : ''}>▶</button></div></div><select class="ptag" data-pt="${i}" aria-label="Colour shown in photo ${i + 1}"><option value="">All colours</option>${cr.map(c => `<option value="${c.k}" ${ptag.get(u) === c.k ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>`; }).join('')
     + Array.from({length: uploading}, () => '<div class="photo up">Uploading…</div>').join('')
     + `<label class="addph">+ Add photos<input type="file" id="edFile" accept="image/*" multiple></label>`;
 }
@@ -441,9 +460,13 @@ $('edPh').addEventListener('click', e => {
   const rm = e.target.closest('[data-rm]');
   if (rm) { const [u] = photos.splice(+rm.dataset.rm, 1); if (uploaded.includes(u)) { uploaded = uploaded.filter(x => x !== u); db.storage.from(BUCKET).remove(withSmall([pathOf(u)])); } else removed.push(u); drawPhotos(); }
 });
-$('edPh').addEventListener('change', async e => {
+$('edPh').addEventListener('change', e => {
+  if (e.target.matches('select.ptag')) { const u = photos[+e.target.dataset.pt]; if (e.target.value) ptag.set(u, e.target.value); else ptag.delete(u); drawPhotos(); return; }
   if (e.target.id !== 'edFile') return;
-  const files = [...e.target.files]; if (!files.length) return;
+  uploadFiles([...e.target.files], '');
+});
+async function uploadFiles(files, tagKey){
+  if (!files.length) return;
   uploading += files.length; drawPhotos();
   const folder = ($('eCode').value.trim() || 'new').toLowerCase().replace(/[^a-z0-9-]+/g, '-');
   for (const f of files) {
@@ -454,11 +477,11 @@ $('edPh').addEventListener('change', async e => {
       if (error) throw error;
       await db.storage.from(BUCKET).upload(smallPath(path), small, { contentType: 'image/jpeg', cacheControl: '31536000' });
       const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-      photos.push(url); uploaded.push(url);
+      photos.push(url); uploaded.push(url); if (tagKey) ptag.set(url, tagKey);
     } catch (err) { toast('A photo could not be uploaded: ' + (err.message || err), true); }
     uploading--; drawPhotos();
   }
-});
+}
 function shrink(file, max = 1600, q = .85){
   return new Promise((ok, fail) => {
     const img = new Image(); const url = URL.createObjectURL(file);
@@ -485,7 +508,8 @@ $('fEd').addEventListener('submit', async e => {
   if (!name) return fail('Enter a name for the kurta.');
   if (uploading) return fail('Wait for the photos to finish uploading.');
   if (SIZES.indexOf($('eS1').value) > SIZES.indexOf($('eS2').value)) return fail('"Sizes from" must be smaller than "Sizes to".');
-  const colors = [...$('eCols').querySelectorAll('.crow')].map(r => ({ name: r.querySelector('input[type=text]').value.trim(), hex: r.querySelector('input[type=color]').value })).filter(c => c.name);
+  if ([...$('eCols').querySelectorAll('.crow')].some(r => !r.querySelector('input[type=text]').value.trim() && photos.some(u => ptag.get(u) === r.dataset.k))) return fail('Give a name to every colour that has photos.');
+  const colors = [...$('eCols').querySelectorAll('.crow')].map(r => ({ name: r.querySelector('input[type=text]').value.trim(), hex: r.querySelector('input[type=color]').value, photos: photos.filter(u => ptag.get(u) === r.dataset.k) })).filter(c => c.name).map(c => c.photos.length ? c : { name: c.name, hex: c.hex });
   const row = { code, name, cat: $('eCat').value, description: $('eDesc').value.trim(), fabric: $('eFab').value.trim(), colors,
     sizes: $('eS1').value + '–' + $('eS2').value, avail: $('eAv').value, photos, is_new: $('eNew').checked, featured: $('eFeat').checked,
     hidden: $('eHid').checked, updated_at: new Date().toISOString() };
