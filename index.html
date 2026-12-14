@@ -364,6 +364,7 @@ header.top{position:sticky}
 .cdot[aria-pressed=true] i{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--ink)}
 .cdot:only-of-type{cursor:default}.cdot:only-of-type[aria-pressed=true] i{box-shadow:none}
 .shareph{display:grid;gap:6px}.shareph p{font-size:13.5px;color:var(--soft);margin:0}
+body.formpage .cartbar{transform:translate(-50%,180%)}body.formpage.hascart .fab{bottom:24px}
 </style>
 </head>
 <body>
@@ -1161,7 +1162,12 @@ function validate(form){
   return ok;
 }
 const val = id => document.getElementById(id).value.trim();
-document.getElementById('r-same').addEventListener('change', e => { if (e.target.checked) document.getElementById('r-wa').value = document.getElementById('r-mobile').value; });
+{
+  const same = document.getElementById('r-same'), mob = document.getElementById('r-mobile'), waIn = document.getElementById('r-wa');
+  const sync = () => { if (same.checked) { waIn.value = mob.value; waIn.readOnly = true; waIn.closest('.fld').classList.remove('bad'); } else waIn.readOnly = false; };
+  same.addEventListener('change', () => { sync(); if (!same.checked) waIn.focus(); });
+  mob.addEventListener('input', sync);
+}
 document.getElementById('retForm').addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target; if (!validate(f)) return;
@@ -1171,8 +1177,8 @@ document.getElementById('retForm').addEventListener('submit', async e => {
   const saved = await saveEnquiry({kind:'retailer', shop:rec.shop, person:rec.owner, phone:rec.mobile, whatsapp:rec.whatsapp, city:rec.city, message:rec.message, details:{district:rec.district, state:rec.state, address:rec.address, type:rec.type, gstin:rec.gstin, source:rec.source, updates:rec.updates, ref:rec.ref}});
   btn.disabled = false;
   track('generate_lead', {type:'retailer', state:rec.state, source:rec.source});
-  document.getElementById('retRef').textContent = `Reference ${rec.ref}. ${saved ? `Our sales team will contact ${rec.owner} on ${rec.mobile} soon.` : 'We could not save it online just now. Please send it on WhatsApp below so our team gets it.'}`;
-  document.getElementById('retWa').href = wa(`Hello Aarohi, I'd like to become a retailer.\nShop: ${rec.shop}\nOwner: ${rec.owner}\nCity: ${rec.city}, ${rec.district}, ${rec.state}\nBusiness: ${rec.type}${rec.gstin ? '\nGSTIN: ' + rec.gstin : ''}\nRef: ${rec.ref}`);
+  document.getElementById('retRef').textContent = `Reference ${rec.ref}. ${saved ? `Our sales team will contact you on ${rec.mobile.replace(/(\d{5})(\d{5})/, '$1 $2')} soon.` : 'We could not save it online just now. Please send it on WhatsApp below so our team gets it.'}`;
+  document.getElementById('retWa').href = wa(`Hello Aarohi, I'd like to become a retailer.\n\nShop: ${rec.shop}\nOwner: ${rec.owner}\nMobile: ${rec.mobile}\nWhatsApp: ${rec.whatsapp}\nBusiness: ${rec.type}\nAddress: ${rec.address}\nCity: ${rec.city}, ${rec.district}, ${rec.state}${rec.gstin ? '\nGSTIN: ' + rec.gstin : ''}${rec.message ? '\nMessage: ' + rec.message : ''}\n\nRef: ${rec.ref}`);
   f.style.display = 'none'; const d = document.getElementById('retDone'); d.classList.add('on'); d.focus();
 });
 document.getElementById('conForm').addEventListener('submit', async e => {
@@ -1201,6 +1207,7 @@ function route(){
   if (v === 'new-arrivals') renderNA();
   if (v !== 'product') document.title = v === 'collections' && st.cat ? catName(st.cat) + ' · Aarohi' : TITLES[v];
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.dataset.view === v));
+  document.body.classList.toggle('formpage', v === 'become-a-retailer' || v === 'contact');
   document.querySelectorAll('.menu a, .pills a, .drop a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const curPill = document.querySelector('.pills a[aria-current]'); if (curPill) { const pl = curPill.parentElement; pl.scrollTo({left: Math.max(0, curPill.offsetLeft - (pl.clientWidth - curPill.offsetWidth) / 2), behavior: 'smooth'}); }
   document.getElementById('drop').classList.remove('open'); burger.setAttribute('aria-expanded', 'false');
